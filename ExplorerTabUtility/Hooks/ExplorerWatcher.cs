@@ -519,8 +519,11 @@ public class ExplorerWatcher : IHook
             {
                 showAgain = false;
 
+                // Shell registration can precede Explorer's /select request.
+                // Keep the source alive until selection has had time to arrive (#144).
+                var selection = await CaptureInitialSelectionAsync(window);
                 var converted = await OpenTabNavigateWithSelection(
-                    new WindowRecord(location, hWnd, GetSelectedItems(window)), mainWindow);
+                    new WindowRecord(location, hWnd, selection), mainWindow);
 
                 if (converted)
                 {
@@ -722,6 +725,12 @@ public class ExplorerWatcher : IHook
                     if (Helper.IsFileExplorerWindow(windowHandle))
                     {
                         await SelectTabByHandle(windowHandle, existingTab);
+
+                        // Apply the incoming selection to the reused tab too (#144)
+                        var existingWindow = GetWindowByTabHandle(existingTab);
+                        if (existingWindow != null)
+                            await RestoreSelectionAsync(existingWindow, windowToOpen);
+
                         WinApi.RestoreWindowToForeground(windowHandle);
                         return true;
                     }
@@ -778,8 +787,9 @@ public class ExplorerWatcher : IHook
                 });
 
             // Selection must happen outside Explorer's navigation callback.
+            // Bounded retries + location check (#144)
             if (completed)
-                SelectItems(window, windowToOpen.SelectedItems);
+                await RestoreSelectionAsync(window, windowToOpen);
 
             // Only report success when the tab really navigated, so callers keep the new window otherwise (#137)
             return completed;
@@ -955,7 +965,8 @@ public class ExplorerWatcher : IHook
         var result = new string[count];
         for (var i = 0; i < count; i++)
         {
-            result[i] = selectedItems.Item(i).Name;
+            // Display names can omit extensions or be localized (.lnk, folders).
+            result[i] = selectedItems.Item(i).Path;
         }
 
         return result;
@@ -969,10 +980,48 @@ public class ExplorerWatcher : IHook
         for (var i = 0; i < names.Length; i++)
         {
             var name = names[i];
-            object item = document.Folder.ParseName(name);
+            object item = document.Folder.ParseName(System.IO.Path.GetFileName(name))
+                          ?? document.Folder.ParseName(name);
             if (item == null) continue;
-            document.SelectItem(ref item, 1);
+            // First item: select, clear old selection, scroll into view and focus.
+            document.SelectItem(ref item, i == 0 ? 29 : 1);
         }
+    }
+    private static async Task<string[]?> CaptureInitialSelectionAsync(InternetExplorer window)
+    {
+        var timer = Stopwatch.StartNew();
+        do
+        {
+            try
+            {
+                var items = GetSelectedItems(window);
+                if (items?.Length > 0) return items;
+            }
+            catch (COMException) { }
+            await Task.Delay(50);
+        } while (timer.ElapsedMilliseconds < 800);
+        return null;
+    }
+    private static async Task RestoreSelectionAsync(InternetExplorer window, WindowRecord record)
+    {
+        if (record.SelectedItems == null || record.SelectedItems.Length == 0) return;
+        var timer = Stopwatch.StartNew();
+        do
+        {
+            try
+            {
+                // Never apply an old request to a folder the user navigated to.
+                if (!string.Equals(GetLocation(window), record.Location, StringComparison.OrdinalIgnoreCase))
+                    return;
+                SelectItems(window, record.SelectedItems);
+                var actual = GetSelectedItems(window);
+                if (actual != null && record.SelectedItems.All(expected =>
+                    actual.Any(value => string.Equals(value, expected, StringComparison.OrdinalIgnoreCase))))
+                    return;
+            }
+            catch (COMException) { }
+            await Task.Delay(75);
+        } while (timer.ElapsedMilliseconds < 1500);
     }
     private static string GetLocation(InternetExplorer window)
     {
