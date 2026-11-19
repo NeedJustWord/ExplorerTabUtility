@@ -31,6 +31,8 @@ public class ExplorerWatcher : IHook
     private StaTaskScheduler _staTaskScheduler = null!;
     private nint _mainWindowHandle;
     private readonly ConcurrentDictionary<nint, byte> _processedHWnds = new();
+    // Top-level HWNDs of windows ETU already tracks (value = number of tab objects), so the foreground hook never hides them
+    private readonly ConcurrentDictionary<nint, int> _registeredHWnds = new();
     private readonly DualKeyDictionary<InternetExplorer, nint?, WindowInfo> _windowEntryDict = [];
     private readonly List<WindowRecord> _closedWindows = new();
     private readonly object _windowEntryDictLock = new(), _closedWindowsLock = new(), _processLock = new();
@@ -43,6 +45,9 @@ public class ExplorerWatcher : IHook
 
     private nint _eventObjectShowHookId;
     private WinEventDelegate? _eventObjectShowHookCallback;
+    private nint _eventSystemForegroundHookId;
+    private WinEventDelegate? _eventSystemForegroundHookCallback;
+    private int _winEventHooksGeneration;
     private DShellWindowsEvents_WindowRegisteredEventHandler? _windowRegisteredHandler;
 
     private string _defaultLocation = null!;
@@ -336,12 +341,46 @@ public class ExplorerWatcher : IHook
         
         // Check if the hWnd was processed by OnShellWindowRegistered
         if (_processedHWnds.TryRemove(hWnd, out _)) return;
-        
+
+        // Never hide a window ETU already tracks (nothing would show it again)
+        if (_registeredHWnds.ContainsKey(hWnd)) return;
+
         if (!WinApi.IsWindowHasClassName(hWnd, "CabinetWClass")) return;
 
         // Use real HWNDs, not COM dict count (stale COM entries can block all opens)
         if (Helper.IsCtrlShiftDown() || !HasOtherExplorerWindows(hWnd)) return;
         Helper.HideWindow(hWnd, SettingsManager.HaveThemeIssue);
+    }
+    // EVENT_SYSTEM_FOREGROUND fires for a new window before EVENT_OBJECT_SHOW, hide it early to avoid the flash.
+    // OnWindowShown stays as the fallback.
+    private void OnWindowForeground(nint hWinEventHook, uint eventType, nint hWnd, int idObject, int idChild, uint dwEventThread, uint dWmsEventTime)
+    {
+        if (!_isForcingTabs || idObject != 0 || idChild != 0) return;
+
+        // Only brand-new windows: not visible yet, not processed by OnShellWindowRegistered, not already tracked
+        if (WinApi.IsWindowVisible(hWnd)) return;
+        if (_processedHWnds.ContainsKey(hWnd) || _registeredHWnds.ContainsKey(hWnd)) return;
+
+        if (!WinApi.IsWindowHasClassName(hWnd, "CabinetWClass")) return;
+
+        if (_windowEntryDict.Count < 2 || Helper.IsCtrlShiftDown()) return;
+        Helper.HideWindow(hWnd, SettingsManager.HaveThemeIssue);
+    }
+    private void RegisterHWnd(nint hWnd)
+    {
+        if (hWnd == 0) return;
+        lock (_registeredHWnds)
+            _registeredHWnds[hWnd] = _registeredHWnds.TryGetValue(hWnd, out var count) ? count + 1 : 1;
+    }
+    private void UnregisterHWnd(nint hWnd)
+    {
+        if (hWnd == 0) return;
+        lock (_registeredHWnds)
+        {
+            if (!_registeredHWnds.TryGetValue(hWnd, out var count)) return;
+            if (count <= 1) _registeredHWnds.TryRemove(hWnd, out _);
+            else _registeredHWnds[hWnd] = count - 1;
+        }
     }
     private InternetExplorer? GetRecentlyCreatedWindow(out WindowInfo? windowInfo)
     {
@@ -493,9 +532,13 @@ public class ExplorerWatcher : IHook
     }
     private void HookWindowEvents(InternetExplorer window, WindowInfo windowInfo)
     {
+        nint registeredHWnd = 0;
+
         // Create strongly-typed handlers so we can remove them later
         windowInfo.OnQuitHandler = () =>
         {
+            UnregisterHWnd(registeredHWnd);
+
             var location = windowInfo.Location ?? GetLocation(window);
             var locationName = windowInfo.Name ?? window.LocationName;
             var windowRecord = new WindowRecord(location, new IntPtr(window.HWND), name: locationName);
@@ -531,7 +574,8 @@ public class ExplorerWatcher : IHook
             }
 
             // Make sure the window is still alive (User might have closed it immediately after opening it)
-            _ = window.HWND;
+            registeredHWnd = new IntPtr(window.HWND);
+            RegisterHWnd(registeredHWnd);
         }
         catch
         {
@@ -1078,9 +1122,8 @@ public class ExplorerWatcher : IHook
         _windowRegisteredHandler = OnShellWindowRegistered;
         _shellWindows.WindowRegistered += _windowRegisteredHandler;
 
-        // Hook the global "OBJECT_SHOW" event
-        _eventObjectShowHookCallback = OnWindowShown;
-        _eventObjectShowHookId = WinApi.SetWinEventHook(WinApi.EVENT_OBJECT_SHOW, WinApi.EVENT_OBJECT_SHOW, 0, _eventObjectShowHookCallback, 0, 0, 0);
+        // Hook the global "OBJECT_SHOW" and "SYSTEM_FOREGROUND" events (on the UI thread, it pumps messages)
+        InstallWinEventHooks();
 
         // Hook the event handlers for already-open windows
         var hasOpen = false;
@@ -1112,6 +1155,66 @@ public class ExplorerWatcher : IHook
         lock (_closedWindowsLock)
             foreach (var window in _closedWindows) window.Restore = false;
     }
+    // Out-of-context WinEvent callbacks are delivered only to a thread that pumps messages,
+    // so the hooks live on the WPF UI thread (InitializeShellObjects runs on a thread-pool timer thread).
+    // All hook fields are touched only on the UI thread. The generation makes a queued call a no-op
+    // once a later install/uninstall was requested, so an old unhook cannot remove newer hooks.
+    private void InstallWinEventHooks()
+    {
+        var generation = Interlocked.Increment(ref _winEventHooksGeneration);
+        RunOnUiThread(() =>
+        {
+            if (generation != Volatile.Read(ref _winEventHooksGeneration)) return;
+
+            // Never double-install
+            UnhookWinEventsOnUiThread();
+
+            _eventObjectShowHookCallback = OnWindowShown;
+            _eventObjectShowHookId = WinApi.SetWinEventHook(WinApi.EVENT_OBJECT_SHOW, WinApi.EVENT_OBJECT_SHOW, 0, _eventObjectShowHookCallback, 0, 0, 0);
+
+            // Fires before OBJECT_SHOW for new windows
+            _eventSystemForegroundHookCallback = OnWindowForeground;
+            _eventSystemForegroundHookId = WinApi.SetWinEventHook(WinApi.EVENT_SYSTEM_FOREGROUND, WinApi.EVENT_SYSTEM_FOREGROUND, 0, _eventSystemForegroundHookCallback, 0, 0, 0);
+        });
+    }
+    private void UninstallWinEventHooks()
+    {
+        var generation = Interlocked.Increment(ref _winEventHooksGeneration);
+        RunOnUiThread(() =>
+        {
+            if (generation != Volatile.Read(ref _winEventHooksGeneration)) return;
+            UnhookWinEventsOnUiThread();
+        });
+    }
+    private void UnhookWinEventsOnUiThread()
+    {
+        if (_eventObjectShowHookCallback != null)
+        {
+            WinApi.UnhookWinEvent(_eventObjectShowHookId);
+            _eventObjectShowHookId = 0;
+            _eventObjectShowHookCallback = null;
+        }
+        if (_eventSystemForegroundHookCallback != null)
+        {
+            WinApi.UnhookWinEvent(_eventSystemForegroundHookId);
+            _eventSystemForegroundHookId = 0;
+            _eventSystemForegroundHookCallback = null;
+        }
+    }
+    private static void RunOnUiThread(Action action)
+    {
+        try
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+
+            if (dispatcher.CheckAccess())
+                action();
+            else
+                dispatcher.BeginInvoke(action);
+        }
+        catch {/* Dispatcher gone (shutting down), the hooks die with the process */}
+    }
     /// <summary>
     /// Releases all shell/COM objects created by <see cref="InitializeShellObjects"/>.
     /// Safe to call multiple times: during Windows shutdown this is reached from
@@ -1136,12 +1239,8 @@ public class ExplorerWatcher : IHook
                 _windowRegisteredHandler = null;
                 TryRun(() => _shellWindows.WindowRegistered -= handler);
             }
-            if (_eventObjectShowHookCallback != null)
-            {
-                WinApi.UnhookWinEvent(_eventObjectShowHookId);
-                _eventObjectShowHookCallback = null;
-                _eventObjectShowHookId = 0;
-            }
+            // WinEvent hooks live on the UI thread (#147)
+            UninstallWinEventHooks();
 
             // Unsubscribe from each InternetExplorer instance's events
             lock (_windowEntryDictLock)
@@ -1156,6 +1255,7 @@ public class ExplorerWatcher : IHook
                     TryRun(() => Marshal.ReleaseComObject(window));
                 }
                 _windowEntryDict.Clear();
+                _registeredHWnds.Clear();
             }
             _mainWindowHandle = 0;
             _processedHWnds.Clear();
