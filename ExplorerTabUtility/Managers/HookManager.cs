@@ -17,6 +17,7 @@ public sealed class HookManager
     private readonly Keyboard _keyboardHook;
     private readonly ExplorerWatcher _windowHook;
     private readonly SynchronizationContext _syncContext;
+    private int _disposed;
     public event Action? OnVisibilityToggled;
     public event Action? OnWindowHookToggled;
     public event Action? OnReuseTabsToggled;
@@ -199,6 +200,9 @@ public sealed class HookManager
 
     public void Dispose()
     {
+        // Called from both SessionEnding and Application.Exit during Windows shutdown (#141)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
         _keyboardHook.Dispose();
         _mouseHook.Dispose();
         _windowHook.Dispose();

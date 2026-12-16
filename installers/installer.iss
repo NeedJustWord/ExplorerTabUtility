@@ -13,10 +13,10 @@
 #define MyAppExeName MyAppName + ".exe"
 #define MyAppRelativePath MyAppName + "\" + MyAppExeName
 #define MyAppURL "https://github.com/w4po/ExplorerTabUtility"
-#define DotNet9InstallerUrl "https://download.visualstudio.microsoft.com/download/pr/63f0335a-6012-4017-845f-5d655d56a44f/f8d5150469889387a1de578d45415201/windowsdesktop-runtime-9.0.3-win-x64.exe"
-#define DotNet9InstallerUrlX86 "https://download.visualstudio.microsoft.com/download/pr/48649e20-00b9-43d4-95df-112b80ff7d4e/5652d3ca690f5dc13bbb93ec816c763c/windowsdesktop-runtime-9.0.3-win-x86.exe"
-#define DotNet9InstallerUrlArm64 "https://download.visualstudio.microsoft.com/download/pr/b2f2a05c-c22b-4409-b41e-5f32aaa119a8/71171816b6261ddf0050b3b9172a75ce/windowsdesktop-runtime-9.0.3-win-arm64.exe"
-#define DotNet9Version "9.0"
+#define DotNet10InstallerUrl "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe"
+#define DotNet10InstallerUrlX86 "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x86.exe"
+#define DotNet10InstallerUrlArm64 "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-arm64.exe"
+#define DotNet10Version "10.0"
 
 ; Source directory for build artifacts
 #ifndef SourceDir
@@ -41,7 +41,7 @@ SetupIconFile=..\{#MyAppName}\Icon.ico
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
-ArchitecturesInstallIn64BitMode=x64 arm64
+ArchitecturesInstallIn64BitMode=x64compatible arm64
 UninstallDisplayIcon={app}\{#MyAppRelativePath}
 UninstallDisplayName={#MyAppName}
 CloseApplications=yes
@@ -66,15 +66,20 @@ Name: "startupicon"; Description: "Start with Windows"; GroupDescription: "Windo
 [Files]
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
-; .NET 9.0 Framework-dependent packages
-Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x86_Net9.0_FrameworkDependent.zip"; DestDir: "{app}"; Flags: ignoreversion; Check: IsX86AndDotNet9Available
-Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x64_Net9.0_FrameworkDependent.zip"; DestDir: "{app}"; Flags: ignoreversion; Check: IsX64AndDotNet9Available
-Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_arm64_Net9.0_FrameworkDependent.zip"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64AndDotNet9Available
+; Application files are installed directly (no ZIP + PowerShell extraction any more, see #148).
+; {#SourceDir} must contain each release ZIP extracted into a folder named like the ZIP (without .zip),
+; e.g. ..\artifacts\ExplorerTabUtility_v2.5.1_x64_Net10.0_FrameworkDependent\ExplorerTabUtility\ExplorerTabUtility.exe
+; (see installers\build-installer.ps1 and .github\workflows\build-release.yml).
+
+; .NET 10.0 Framework-dependent packages
+Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x86_Net10.0_FrameworkDependent\{#MyAppName}\*"; DestDir: "{app}\{#MyAppName}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsX86AndDotNet10Available
+Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x64_Net10.0_FrameworkDependent\{#MyAppName}\*"; DestDir: "{app}\{#MyAppName}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsX64AndDotNet10Available
+Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_arm64_Net10.0_FrameworkDependent\{#MyAppName}\*"; DestDir: "{app}\{#MyAppName}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsArm64AndDotNet10Available
 
 ; .NET Framework 4.8.1 packages
-Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x86_NetFW4.8.1.zip"; DestDir: "{app}"; Flags: ignoreversion; Check: IsX86AndDotNet9NotAvailable
-Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x64_NetFW4.8.1.zip"; DestDir: "{app}"; Flags: ignoreversion; Check: IsX64AndDotNet9NotAvailable
-Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_arm64_NetFW4.8.1.zip"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64AndDotNet9NotAvailable
+Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x86_NetFW4.8.1\{#MyAppName}\*"; DestDir: "{app}\{#MyAppName}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsX86AndDotNet10NotAvailable
+Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_x64_NetFW4.8.1\{#MyAppName}\*"; DestDir: "{app}\{#MyAppName}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsX64AndDotNet10NotAvailable
+Source: "{#SourceDir}\{#MyAppName}_{#MyAppVersion}_arm64_NetFW4.8.1\{#MyAppName}\*"; DestDir: "{app}\{#MyAppName}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsArm64AndDotNet10NotAvailable
 
 [Dirs]
 ; Create app directory with uninstall flag to ensure it's removed on uninstall
@@ -101,17 +106,14 @@ Type: filesandordirs; Name: "{app}\*"
 Type: dirifempty; Name: "{app}"
 
 [Run]
-; Extract the ZIP file after installation
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$ErrorActionPreference = 'Stop'; $zipFile = '{app}\*.zip'; Write-Host 'Extracting application files...'; Expand-Archive -Path $zipFile -DestinationPath '{app}' -Force; Remove-Item -Path $zipFile -Force; Write-Host 'Installation complete.'"""; StatusMsg: "Extracting files..."; Flags: runhidden
-
 ; Launch the application after installation if selected
 Filename: "{app}\{#MyAppRelativePath}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 // Global variables
 var
-  DotNet9Detected: Boolean;
-  UseDotNet9: Boolean;
+  DotNet10Detected: Boolean;
+  UseDotNet10: Boolean;
   DownloadPage: TDownloadWizardPage;
   
 // Custom uninstall procedure to remove startup registry entries
@@ -129,13 +131,13 @@ end;
 // Runtime and architecture detection functions
 //------------------------------------------------------------------------------
 
-// Check if .NET 9 Desktop Runtime is installed
-function IsDotNet9Installed: Boolean;
+// Check if .NET 10 Desktop Runtime is installed
+function IsDotNet10Installed: Boolean;
 var
   ResultCode: Integer;
 begin
-  // Check if dotnet command is available and if .NET 9 Desktop Runtime is installed
-  if Exec('cmd.exe', '/c dotnet --list-runtimes | find "Microsoft.WindowsDesktop.App {#DotNet9Version}"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  // Check if dotnet command is available and if .NET 10 Desktop Runtime is installed
+  if Exec('cmd.exe', '/c dotnet --list-runtimes | find "Microsoft.WindowsDesktop.App {#DotNet10Version}"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     Result := (ResultCode = 0)
   else
     Result := False;
@@ -168,72 +170,72 @@ begin
     Result := 'x64';
 end;
 
-// Function to determine if .NET 9 installation is needed
-function NeedsDotNet9Installation: Boolean;
+// Function to determine if .NET 10 installation is needed
+function NeedsDotNet10Installation: Boolean;
 begin
-  Result := not DotNet9Detected and UseDotNet9;
+  Result := not DotNet10Detected and UseDotNet10;
 end;
 
 //------------------------------------------------------------------------------
-// .NET 9 installer helper functions
+// .NET 10 installer helper functions
 //------------------------------------------------------------------------------
 
-// Get the appropriate .NET 9 installer URL based on architecture
-function GetDotNet9Url(Param: string): string;
+// Get the appropriate .NET 10 installer URL based on architecture
+function GetDotNet10Url(Param: string): string;
 begin
   if IsX86 then
-    Result := '{#DotNet9InstallerUrlX86}'
+    Result := '{#DotNet10InstallerUrlX86}'
   else if IsArm64 then
-    Result := '{#DotNet9InstallerUrlArm64}'
+    Result := '{#DotNet10InstallerUrlArm64}'
   else
-    Result := '{#DotNet9InstallerUrl}';  // Default to x64
+    Result := '{#DotNet10InstallerUrl}';  // Default to x64
 end;
 
-// Get the appropriate .NET 9 installer filename based on architecture
-function GetDotNet9Filename: string;
+// Get the appropriate .NET 10 installer filename based on architecture
+function GetDotNet10Filename: string;
 begin
   if IsX86 then
-    Result := 'dotnet9-x86.exe'
+    Result := 'dotnet10-x86.exe'
   else if IsArm64 then
-    Result := 'dotnet9-arm64.exe'
+    Result := 'dotnet10-arm64.exe'
   else
-    Result := 'dotnet9-x64.exe';  // Default to x64
+    Result := 'dotnet10-x64.exe';  // Default to x64
 end;
 
 //------------------------------------------------------------------------------
 // File selection check functions
 //------------------------------------------------------------------------------
 
-// .NET 9 package selection checks
-function IsX86AndDotNet9Available: Boolean;
+// .NET 10 package selection checks
+function IsX86AndDotNet10Available: Boolean;
 begin
-  Result := IsX86 and UseDotNet9;
+  Result := IsX86 and UseDotNet10;
 end;
 
-function IsX64AndDotNet9Available: Boolean;
+function IsX64AndDotNet10Available: Boolean;
 begin
-  Result := IsX64 and UseDotNet9;
+  Result := IsX64 and UseDotNet10;
 end;
 
-function IsArm64AndDotNet9Available: Boolean;
+function IsArm64AndDotNet10Available: Boolean;
 begin
-  Result := IsArm64 and UseDotNet9;
+  Result := IsArm64 and UseDotNet10;
 end;
 
 // .NET Framework 4.8.1 package selection checks
-function IsX86AndDotNet9NotAvailable: Boolean;
+function IsX86AndDotNet10NotAvailable: Boolean;
 begin
-  Result := IsX86 and not UseDotNet9;
+  Result := IsX86 and not UseDotNet10;
 end;
 
-function IsX64AndDotNet9NotAvailable: Boolean;
+function IsX64AndDotNet10NotAvailable: Boolean;
 begin
-  Result := IsX64 and not UseDotNet9;
+  Result := IsX64 and not UseDotNet10;
 end;
 
-function IsArm64AndDotNet9NotAvailable: Boolean;
+function IsArm64AndDotNet10NotAvailable: Boolean;
 begin
-  Result := IsArm64 and not UseDotNet9;
+  Result := IsArm64 and not UseDotNet10;
 end;
 
 //------------------------------------------------------------------------------
@@ -260,13 +262,13 @@ begin
   else if Pos('aborted', ErrorMessage) > 0 then
     Log('Download was aborted by user. Using .NET Framework 4.8.1 instead.')
   else if not DownloadPage.AbortedByUser then
-    SuppressibleMsgBox('Failed to download .NET 9 Desktop Runtime: ' + ErrorMessage + #13#10 + 
+    SuppressibleMsgBox('Failed to download .NET 10 Desktop Runtime: ' + ErrorMessage + #13#10 + 
                        'The application will use .NET Framework 4.8.1 instead.', 
                        mbInformation, MB_OK, MB_OK);
 end;
 
-// Function to download and install .NET 9 Runtime
-function DownloadAndInstallDotNet9: Boolean;
+// Function to download and install .NET 10 Runtime
+function DownloadAndInstallDotNet10: Boolean;
 var
   DotNetInstallerPath: String;
   ResultCode: Integer;
@@ -278,11 +280,11 @@ begin
   
   // Configure download page
   DownloadPage.Clear;
-  DownloadPage.Add(GetDotNet9Url(''), GetDotNet9Filename(), '');
+  DownloadPage.Add(GetDotNet10Url(''), GetDotNet10Filename(), '');
   
   try
     // Set download page text
-    DownloadPage.SetText('Downloading .NET 9 Desktop Runtime (' + ArchString + ')',
+    DownloadPage.SetText('Downloading .NET 10 Desktop Runtime (' + ArchString + ')',
                          'Please wait while the installer downloads the required files...');
 
     // Show the download page
@@ -291,7 +293,7 @@ begin
     // Try to download the file
     try
       DownloadPage.Download;
-      DotNetInstallerPath := ExpandConstant('{tmp}\') + GetDotNet9Filename();
+      DotNetInstallerPath := ExpandConstant('{tmp}\') + GetDotNet10Filename();
       
       // Check if the file exists
       if FileExists(DotNetInstallerPath) then
@@ -311,7 +313,7 @@ begin
     // If download was successful, run the installer
     if Result then
     begin
-      DownloadPage.SetText('Installing .NET 9 Desktop Runtime...', 'This may take a few minutes...');
+      DownloadPage.SetText('Installing .NET 10 Desktop Runtime...', 'This may take a few minutes...');
       DownloadPage.SetProgress(0, 100);
       
       try
@@ -321,15 +323,15 @@ begin
           // Check if installation was successful
           if ResultCode = 0 then
           begin
-            Log('Successfully installed .NET 9 Desktop Runtime');
+            Log('Successfully installed .NET 10 Desktop Runtime');
             DownloadPage.SetProgress(100, 100);
             Result := True;
             
             // Verify installation was successful by checking again
-            if not IsDotNet9Installed then
+            if not IsDotNet10Installed then
             begin
-              Log('Installation completed but .NET 9 Desktop Runtime is still not detected');
-              SuppressibleMsgBox('Installation completed but .NET 9 Desktop Runtime is still not detected. ' +
+              Log('Installation completed but .NET 10 Desktop Runtime is still not detected');
+              SuppressibleMsgBox('Installation completed but .NET 10 Desktop Runtime is still not detected. ' +
                                 'The application will use .NET Framework 4.8.1 instead.', 
                                 mbInformation, MB_OK, MB_OK);
               Result := False;
@@ -337,23 +339,23 @@ begin
           end
           else
           begin
-            Log(Format('Failed to install .NET 9 Desktop Runtime. Exit code: %d', [ResultCode]));
-            SuppressibleMsgBox('Failed to install .NET 9 Desktop Runtime. The application will use .NET Framework 4.8.1 instead.', 
+            Log(Format('Failed to install .NET 10 Desktop Runtime. Exit code: %d', [ResultCode]));
+            SuppressibleMsgBox('Failed to install .NET 10 Desktop Runtime. The application will use .NET Framework 4.8.1 instead.', 
                               mbInformation, MB_OK, MB_OK);
             Result := False;
           end;
         end
         else
         begin
-          Log('Failed to execute .NET 9 Desktop Runtime installer');
-          SuppressibleMsgBox('Failed to execute .NET 9 Desktop Runtime installer. The application will use .NET Framework 4.8.1 instead.', 
+          Log('Failed to execute .NET 10 Desktop Runtime installer');
+          SuppressibleMsgBox('Failed to execute .NET 10 Desktop Runtime installer. The application will use .NET Framework 4.8.1 instead.', 
                             mbInformation, MB_OK, MB_OK);
           Result := False;
         end;
       except
         ErrorMessage := GetExceptionMessage;
         Log('Installation exception: ' + ErrorMessage);
-        SuppressibleMsgBox('Error during .NET 9 installation: ' + ErrorMessage + #13#10 + 
+        SuppressibleMsgBox('Error during .NET 10 installation: ' + ErrorMessage + #13#10 + 
                           'The application will use .NET Framework 4.8.1 instead.', 
                           mbInformation, MB_OK, MB_OK);
         Result := False;
@@ -368,27 +370,27 @@ end;
 // Wizard event handlers
 //------------------------------------------------------------------------------
 
-// Before installation, check if we need to install .NET 9
+// Before installation, check if we need to install .NET 10
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   ErrorMessage: String;
 begin
   Result := True;
   
-  if (CurPageID = wpReady) and NeedsDotNet9Installation then
+  if (CurPageID = wpReady) and NeedsDotNet10Installation then
   begin
     try
-      Result := DownloadAndInstallDotNet9;
+      Result := DownloadAndInstallDotNet10;
     except
       ErrorMessage := GetExceptionMessage;
-      Log('Unexpected error in .NET 9 installation process: ' + ErrorMessage);
+      Log('Unexpected error in .NET 10 installation process: ' + ErrorMessage);
       Result := False;
     end;
     
     if not Result then
     begin
-      // If .NET 9 installation failed, fall back to .NET Framework 4.8.1
-      UseDotNet9 := False;
+      // If .NET 10 installation failed, fall back to .NET Framework 4.8.1
+      UseDotNet10 := False;
       Result := True;
       Log('Falling back to .NET Framework 4.8.1');
     end;
@@ -408,39 +410,39 @@ end;
 // Initialize setup
 procedure InitializeWizard;
 begin
-  // Check if .NET 9 Desktop Runtime is installed
-  DotNet9Detected := IsDotNet9Installed;
+  // Check if .NET 10 Desktop Runtime is installed
+  DotNet10Detected := IsDotNet10Installed;
   
-  // Default to using .NET 9 (will be installed if not detected)
-  // In silent mode, default to .NET Framework 4.8.1 if .NET 9 is not installed
-  if WizardSilent and not DotNet9Detected then
+  // Default to using .NET 10 (will be installed if not detected)
+  // In silent mode, default to .NET Framework 4.8.1 if .NET 10 is not installed
+  if WizardSilent and not DotNet10Detected then
   begin
-    UseDotNet9 := False;
-    Log('Silent mode: .NET 9 not detected, defaulting to .NET Framework 4.8.1');
+    UseDotNet10 := False;
+    Log('Silent mode: .NET 10 not detected, defaulting to .NET Framework 4.8.1');
   end
   else
   begin
-    UseDotNet9 := True;
+    UseDotNet10 := True;
   end;
   
-  // Create the download page for .NET 9 installer
+  // Create the download page for .NET 10 installer
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), 
     SetupMessage(msgPreparingDesc), @OnDownloadProgress);
   
-  // If .NET 9 is not detected and not in silent mode, inform the user that it will be installed
-  if not DotNet9Detected and not WizardSilent then
+  // If .NET 10 is not detected and not in silent mode, inform the user that it will be installed
+  if not DotNet10Detected and not WizardSilent then
   begin
-    if MsgBox('.NET 9 Desktop Runtime is required but not installed.' + #13#10 + 
+    if MsgBox('.NET 10 Desktop Runtime is required but not installed.' + #13#10 + 
              'Would you like to download and install it now?' + #13#10 + #13#10 +
-             'Yes: Install .NET 9 (Recommended)' + #13#10 +
+             'Yes: Install .NET 10 (Recommended)' + #13#10 +
              'No: Use .NET Framework 4.8.1 instead',
              mbConfirmation, MB_YESNO) = IDYES then
     begin
-      UseDotNet9 := True;
+      UseDotNet10 := True;
     end
     else
     begin
-      UseDotNet9 := False;
+      UseDotNet10 := False;
     end;
   end;
 end;

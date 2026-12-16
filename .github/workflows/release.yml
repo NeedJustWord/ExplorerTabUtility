@@ -1,0 +1,75 @@
+name: release
+
+# Baut die Release-Pakete und veröffentlicht sie als GitHub-Release.
+# Auslösen: Tag vX.Y.Z pushen oder manuell mit Tag (wird dann am aktuellen Commit angelegt).
+# Ein Tag mit Zusatz (z. B. v2.6.0-beta.1) wird als Vorabversion (Pre-release) veröffentlicht.
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag, z. B. v2.5.1'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # COM-Referenzen (SHDocVw, Shell32) bauen nur mit MSBuild aus Visual Studio, nicht mit "dotnet build" (MSB4803).
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Version aus Tag
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$') { throw "Tag '$env:TAG' hat nicht das Format vX.Y.Z" }
+          "VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+
+      # Bauen, testen und packen – dasselbe Skript wie lokal (installers/build-installer.ps1): alle sechs Pakete
+      # (.NET 10 und .NET Framework 4.8.1, je x64/x86/arm64), Starttest der x64-Builds (-Smoke), Installer,
+      # ZIPs und SHA256SUMS.txt in dist/. Die Version kommt aus dem Tag.
+      - name: Build, test and package
+        shell: pwsh
+        run: ./installers/build-installer.ps1 -Version $env:TAG -OutDir . -Smoke
+
+      - name: Create release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:VERSION
+          $t = $env:TAG
+          @"
+          ## Downloads
+
+          | Datei / File | Inhalt / Contents |
+          |---|---|
+          | ``ExplorerTabUtility_${t}_Setup.exe`` | **Empfohlen.** Installer für x64, x86 und ARM64. Installiert bei Bedarf die **.NET-10-Desktop-Runtime** oder nutzt ersatzweise .NET Framework 4.8.1. / **Recommended.** Installer for x64, x86 and ARM64. Installs the **.NET 10 Desktop Runtime** if needed or falls back to .NET Framework 4.8.1. |
+          | ``ExplorerTabUtility_${t}_<arch>_Net10.0_FrameworkDependent.zip`` | Portabel, braucht die installierte **.NET-10-Desktop-Runtime**. / Portable, needs the installed **.NET 10 Desktop Runtime**. |
+          | ``ExplorerTabUtility_${t}_<arch>_NetFW4.8.1.zip`` | Portabel für **.NET Framework 4.8.1** (in Windows 11 enthalten). / Portable for **.NET Framework 4.8.1** (included in Windows 11). |
+          | ``SHA256SUMS.txt`` | Prüfsummen / checksums |
+
+          ``<arch>`` = ``x64``, ``x86`` oder / or ``arm64``. ZIP entpacken und ``ExplorerTabUtility\ExplorerTabUtility.exe`` starten. Die Einstellungen liegen unabhängig davon unter ``%APPDATA%\ExplorerTabUtility``. / Unzip and run ``ExplorerTabUtility\ExplorerTabUtility.exe``. Settings are stored in ``%APPDATA%\ExplorerTabUtility``.
+
+          Die Dateien sind nicht signiert: SmartScreen fragt beim ersten Start nach („Weitere Informationen“ → „Trotzdem ausführen“). / The files are not code-signed: SmartScreen asks on first launch ("More info" → "Run anyway").
+
+          "@ | Set-Content notes.md -Encoding utf8
+          $ghArgs = @('release', 'create', $t) + (Get-ChildItem dist).FullName +
+            @('--title', "ExplorerTabUtility $t", '--notes-file', 'notes.md', '--generate-notes', '--target', $env:GITHUB_SHA)
+          if ($v.Contains('-')) { $ghArgs += '--prerelease' }
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw "gh release create: Exitcode $LASTEXITCODE" }

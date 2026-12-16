@@ -30,6 +30,8 @@ on:
 
 jobs:
   publish:
+    # Nur im Original-Repo: braucht dessen Secrets (SignPath, Chocolatey, WinGet). Forks nutzen build.yml + release.yml.
+    if: github.repository == 'w4po/ExplorerTabUtility'
     runs-on: windows-latest
     env:
       CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}

@@ -21,10 +21,12 @@ env:
 
 jobs:
   build:
+    # Nur im Original-Repo: braucht dessen Secrets (SignPath, Chocolatey, WinGet). Forks nutzen build.yml + release.yml.
+    if: github.repository == 'w4po/ExplorerTabUtility'
     runs-on: windows-latest
     strategy:
       matrix:
-        framework: [ 'net9.0-windows', 'net481' ]
+        framework: [ 'net10.0-windows', 'net481' ]
         arch: [ 'x64', 'x86', 'arm64' ]
       fail-fast: true
       max-parallel: 6
@@ -35,12 +37,12 @@ jobs:
       - name: Setup MSBuild Environments
         uses: microsoft/setup-msbuild@v2
         with:
-          vs-version: '17.0'  # Visual Studio 2022
+          vs-version: '[18.0,)'  # Visual Studio 2026 (required for .NET 10)
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v3
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
       - name: Build Project
         run: |
@@ -51,7 +53,7 @@ jobs:
       - name: Zip Artifacts
         id: zip_artifacts
         run: |
-          $frameworkName = if ("${{ matrix.framework }}" -eq "net9.0-windows") { "Net9.0_FrameworkDependent" } else { "NetFW4.8.1" }
+          $frameworkName = if ("${{ matrix.framework }}" -eq "net10.0-windows") { "Net10.0_FrameworkDependent" } else { "NetFW4.8.1" }
           $zipName = "${{ env.PROJECT_NAME }}_${{ env.VERSION }}_${{ matrix.arch }}_${frameworkName}.zip"
           
           # Create a temporary directory with PROJECT_NAME as the root
@@ -126,6 +128,14 @@ jobs:
         with:
           name: signed-artifacts
           path: artifacts
+
+      - name: Extract signed artifacts for the installer
+        # The installer ships the files directly instead of extracting a ZIP at install time (#148)
+        run: |
+          Get-ChildItem artifacts -Filter *.zip | ForEach-Object {
+            Expand-Archive -Path $_.FullName -DestinationPath (Join-Path artifacts $_.BaseName) -Force
+          }
+        shell: pwsh
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y

@@ -4,6 +4,8 @@ on:
     types: [released]
 jobs:
   publish:
+    # Nur im Original-Repo: braucht dessen Secrets (SignPath, Chocolatey, WinGet). Forks nutzen build.yml + release.yml.
+    if: github.repository == 'w4po/ExplorerTabUtility'
     runs-on: windows-latest
     steps:
       - uses: vedantmgoyal9/winget-releaser@main

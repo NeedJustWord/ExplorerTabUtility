@@ -1,0 +1,38 @@
+name: build
+
+# CI: baut bei jedem Push auf master und jedem Pull Request alle Pakete und den Installer
+# mit demselben Skript wie lokal und wie der Release (installers/build-installer.ps1),
+# inklusive Starttest der x64-Builds. Die Pakete liegen danach als Artefakt am Lauf.
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # COM-Referenzen (SHDocVw, Shell32) bauen nur mit MSBuild aus Visual Studio, nicht mit "dotnet build" (MSB4803).
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build, test and package
+        shell: pwsh
+        run: ./installers/build-installer.ps1 -Smoke
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ExplorerTabUtility-dist
+          path: dist

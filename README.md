@@ -8,7 +8,7 @@
   
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
   [![Windows 11](https://img.shields.io/badge/Windows%2011-22H2+-blue.svg)](https://www.microsoft.com/windows/windows-11)
-  [![.NET](https://img.shields.io/badge/.NET-9.0-purple.svg)](https://dotnet.microsoft.com/download)
+  [![.NET](https://img.shields.io/badge/.NET-10.0-purple.svg)](https://dotnet.microsoft.com/download)
   [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8.1-purple.svg)](https://dotnet.microsoft.com/download/dotnet-framework)
 </div>
 
@@ -301,7 +301,7 @@ Each profile contains the following settings:
 - About page with developer information and support options
 
 ### Key Technologies
-- .NET 9 and .NET Framework 4.8.1
+- .NET 10 and .NET Framework 4.8.1
 - Windows COM APIs
   - Shell32 and SHDocVw interfaces
   - Native P/Invoke

@@ -37,6 +37,8 @@ public class ExplorerWatcher : IHook
     private readonly ProcessWatcher _processWatcher;
     private int _mainExplorerProcessId;
     private Timer? _explorerCheckTimer;
+    private bool _shellObjectsInitialized; // guarded by _processLock
+    private bool _isDisposed; // guarded by _processLock
 
     private nint _eventObjectShowHookId;
     private WinEventDelegate? _eventObjectShowHookCallback;
@@ -829,13 +831,13 @@ public class ExplorerWatcher : IHook
     {
         var process = Helper.GetMainExplorerProcess();
         if (process == null) return;
-        
-        _explorerCheckTimer?.Dispose();
-        _explorerCheckTimer = null;
-        
+
         lock (_processLock)
         {
-            if (_mainExplorerProcessId != 0) return;
+            _explorerCheckTimer?.Dispose();
+            _explorerCheckTimer = null;
+
+            if (_isDisposed || _mainExplorerProcessId != 0) return;
             
             _mainExplorerProcessId = process.Id;
             InitializeShellObjects();
@@ -847,6 +849,7 @@ public class ExplorerWatcher : IHook
         // Main explorer.exe process (_shellWindows must be restarted)
         lock (_processLock)
         {
+            if (_isDisposed) return;
             if (e.ProcessId == _mainExplorerProcessId)
             {
                 _mainExplorerProcessId = 0;
@@ -894,6 +897,7 @@ public class ExplorerWatcher : IHook
         _shellPathComparer = new ShellPathComparer();
         _staTaskScheduler = new StaTaskScheduler();
         _shellWindows = new ShellWindows();
+        _shellObjectsInitialized = true;
 
         _defaultLocation = Helper.GetDefaultExplorerLocation(_shellPathComparer);
         
@@ -929,39 +933,67 @@ public class ExplorerWatcher : IHook
         lock (_closedWindowsLock)
             foreach (var window in _closedWindows) window.Restore = false;
     }
+    /// <summary>
+    /// Releases all shell/COM objects created by <see cref="InitializeShellObjects"/>.
+    /// Safe to call multiple times: during Windows shutdown this is reached from
+    /// SessionEnding, Application.Exit and the explorer.exe termination watcher,
+    /// often concurrently (see issues #82 / #141).
+    /// </summary>
     private void DisposeShellObjects()
     {
-        PersistWindows();
-
-        // Unhook global event
-        if (_windowRegisteredHandler != null)
+        lock (_processLock)
         {
-            _shellWindows.WindowRegistered -= _windowRegisteredHandler;
-            _windowRegisteredHandler = null;
+            if (!_shellObjectsInitialized) return;
+            _shellObjectsInitialized = false;
+
+            TryRun(PersistWindows);
+
+            // Unhook global event
+            if (_windowRegisteredHandler != null)
+            {
+                var handler = _windowRegisteredHandler;
+                _windowRegisteredHandler = null;
+                TryRun(() => _shellWindows.WindowRegistered -= handler);
+            }
+            if (_eventObjectShowHookCallback != null)
+            {
+                WinApi.UnhookWinEvent(_eventObjectShowHookId);
+                _eventObjectShowHookCallback = null;
+            }
+
+            // Unsubscribe from each InternetExplorer instance's events
+            lock (_windowEntryDictLock)
+            {
+                foreach (var (window, windowInfo) in _windowEntryDict)
+                {
+                    // Explorer may already be gone (shutdown / crash) -> COM calls can throw
+                    if (windowInfo.OnQuitHandler != null) TryRun(() => window.OnQuit -= windowInfo.OnQuitHandler);
+                    if (windowInfo.OnNavigateHandler != null) TryRun(() => window.NavigateComplete2 -= windowInfo.OnNavigateHandler);
+
+                    // Release the COM object
+                    TryRun(() => Marshal.ReleaseComObject(window));
+                }
+                _windowEntryDict.Clear();
+            }
+
+            // Release the ShellWindows COM object
+            TryRun(() => Marshal.ReleaseComObject(_shellWindows));
+
+            TryRun(_shellPathComparer.Dispose);
+            TryRun(_staTaskScheduler.Dispose);
         }
-        if (_eventObjectShowHookCallback != null)
+    }
+
+    private static void TryRun(Action action)
+    {
+        try
         {
-            WinApi.UnhookWinEvent(_eventObjectShowHookId);
-            _eventObjectShowHookCallback = null;
+            action();
         }
-
-        // Unsubscribe from each InternetExplorer instance's events
-        foreach (var (window, windowInfo) in _windowEntryDict)
+        catch (Exception ex)
         {
-            // Unsubscribe
-            if (windowInfo.OnQuitHandler != null) window.OnQuit -= windowInfo.OnQuitHandler;
-            if (windowInfo.OnNavigateHandler != null) window.NavigateComplete2 -= windowInfo.OnNavigateHandler;
-
-            // Release the COM object
-            Marshal.ReleaseComObject(window);
+            Debug.WriteLine($"[ExplorerWatcher] Cleanup error: {ex}");
         }
-        _windowEntryDict.Clear();
-
-        // Release the ShellWindows COM object
-        Marshal.ReleaseComObject(_shellWindows);
-
-        _shellPathComparer.Dispose();
-        _staTaskScheduler.Dispose();
     }
 
     private void PersistWindows()
@@ -994,9 +1026,22 @@ public class ExplorerWatcher : IHook
 
     public void Dispose()
     {
+        lock (_processLock)
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+
+            // Stop everything that could re-initialize or re-dispose the shell objects
+            _explorerCheckTimer?.Dispose();
+            _explorerCheckTimer = null;
+            _mainExplorerProcessId = 0;
+        }
+
+        _processWatcher.ProcessTerminated -= OnExplorerProcessTerminated;
+        TryRun(_processWatcher.Dispose);
+
         DisposeShellObjects();
         _instanceRunning = false;
-        _processWatcher.Dispose();
         GC.SuppressFinalize(this);
     }
 }

@@ -19,25 +19,72 @@ public static class SettingsManager
         Constants.AppName,
         Constants.SettingsFileName);
 
+    private static readonly string TempFilePath = SettingsFilePath + ".tmp";
+    private static readonly string BackupFilePath = SettingsFilePath + ".bak";
+    private static readonly object SaveLock = new();
+
     static SettingsManager()
     {
         var directory = Path.GetDirectoryName(SettingsFilePath);
         Directory.CreateDirectory(directory!);
 
-        if (!File.Exists(SettingsFilePath))
+        // 1. Regular settings file
+        if (TryLoad(SettingsFilePath, out var settings))
         {
-            Settings = new AppSettings();
+            Settings = settings!;
             return;
         }
 
+        // 2. Main file missing/empty/corrupt (e.g. killed while writing during shutdown, #136):
+        //    fall back to the last good copy instead of silently resetting to defaults.
+        if (TryLoad(BackupFilePath, out settings))
+        {
+            Settings = settings!;
+            PreserveCorruptFile();
+            SaveSettings();
+            return;
+        }
+
+        // 3. Nothing usable. Keep a copy of a broken file so it is not overwritten by defaults.
+        PreserveCorruptFile();
+        Settings = new AppSettings();
+    }
+
+    private static bool TryLoad(string path, out AppSettings? settings)
+    {
+        settings = null;
         try
         {
-            var json = File.ReadAllText(SettingsFilePath);
-            Settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            if (!File.Exists(path)) return false;
+
+            var json = File.ReadAllText(path);
+            // A truncated write during shutdown typically leaves an empty file or NUL bytes
+            if (string.IsNullOrWhiteSpace(json.Trim('\0'))) return false;
+
+            settings = JsonSerializer.Deserialize<AppSettings>(json);
+            return settings != null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            Settings = new AppSettings();
+            System.Diagnostics.Debug.WriteLine($"Failed to load settings from '{path}': {ex.Message}");
+            return false;
+        }
+    }
+
+    private static void PreserveCorruptFile()
+    {
+        try
+        {
+            if (!File.Exists(SettingsFilePath) || new FileInfo(SettingsFilePath).Length == 0) return;
+
+            var target = Path.Combine(
+                Path.GetDirectoryName(SettingsFilePath)!,
+                $"{Path.GetFileNameWithoutExtension(SettingsFilePath)}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            File.Copy(SettingsFilePath, target, overwrite: true);
+        }
+        catch
+        {
+            // best effort only
         }
     }
 
@@ -193,14 +240,32 @@ public static class SettingsManager
 
     public static void SaveSettings()
     {
-        try
+        // Settings are saved from the UI thread, the STA thread and timer threads.
+        lock (SaveLock)
         {
-            var json = JsonSerializer.Serialize(Settings);
-            File.WriteAllText(SettingsFilePath, json);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"Failed to save settings: {ex.Message}");
+            try
+            {
+                var json = JsonSerializer.Serialize(Settings);
+
+                // Atomic write: never truncate settings.json in place. If the process is killed
+                // mid-write (Windows shutdown), only the .tmp file is damaged (#136 / #122 / #94).
+                using (var fs = new FileStream(TempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (var writer = new StreamWriter(fs, new System.Text.UTF8Encoding(false)))
+                {
+                    writer.Write(json);
+                    writer.Flush();
+                    fs.Flush(flushToDisk: true);
+                }
+
+                if (File.Exists(SettingsFilePath))
+                    File.Replace(TempFilePath, SettingsFilePath, BackupFilePath, ignoreMetadataErrors: true);
+                else
+                    File.Move(TempFilePath, SettingsFilePath);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to save settings: {ex.Message}");
+            }
         }
     }
 }

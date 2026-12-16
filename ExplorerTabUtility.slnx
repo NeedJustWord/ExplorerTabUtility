@@ -1,0 +1,38 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="LICENSE" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Build &amp; Installer/">
+    <File Path="installers/build-installer.ps1" />
+    <File Path="installers/installer.iss" />
+    <File Path="tools/startup-test.ps1" />
+  </Folder>
+  <Folder Name="/Packages/" />
+  <Folder Name="/Packages/Chocolatey/">
+    <File Path="packages/chocolatey/build.ps1" />
+    <File Path="packages/chocolatey/templates/PACKAGE_NAME.nuspec" />
+    <File Path="packages/chocolatey/templates/tools/chocolateyinstall.ps1" />
+    <File Path="packages/chocolatey/templates/tools/chocolateyuninstall.ps1" />
+  </Folder>
+  <Folder Name="/GitHub/">
+    <File Path=".github/FUNDING.yml" />
+  </Folder>
+  <Folder Name="/GitHub/Workflows/">
+    <File Path=".github/workflows/build.yml" />
+    <File Path=".github/workflows/release.yml" />
+    <File Path=".github/workflows/build-release.yml" />
+    <File Path=".github/workflows/publish-chocolatey.yml" />
+    <File Path=".github/workflows/publish-winget.yml" />
+  </Folder>
+  <Folder Name="/GitHub/Issue Templates/">
+    <File Path=".github/ISSUE_TEMPLATE/bug-report.yml" />
+    <File Path=".github/ISSUE_TEMPLATE/feature_request.yml" />
+  </Folder>
+  <Project Path="ExplorerTabUtility/ExplorerTabUtility.csproj" Id="f5a13696-3d58-4925-a63e-83d9495a6f0c" />
+</Solution>

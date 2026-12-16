@@ -11,6 +11,7 @@ public sealed class StaTaskScheduler : TaskScheduler, IDisposable
 {
     private readonly Thread _staThread;
     private readonly BlockingCollection<Task> _tasks = new();
+    private int _disposed;
 
     public StaTaskScheduler()
     {
@@ -63,8 +64,18 @@ public sealed class StaTaskScheduler : TaskScheduler, IDisposable
 
     public void Dispose()
     {
+        // Idempotent: may be reached several times during Windows shutdown (#82 / #141)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
         _tasks.CompleteAdding();
-        _staThread.Join();
-        _tasks.Dispose();
+
+        // Never join from the STA thread itself (would deadlock).
+        if (Thread.CurrentThread == _staThread) return;
+
+        // A COM call into a dying explorer.exe can block for a long time during shutdown.
+        // Only dispose the collection if the worker really finished; otherwise the still
+        // running consumer would hit an ObjectDisposedException on its background thread.
+        if (_staThread.Join(TimeSpan.FromSeconds(3)))
+            _tasks.Dispose();
     }
 }
