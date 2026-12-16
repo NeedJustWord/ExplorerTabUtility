@@ -1,6 +1,6 @@
 # Navigation completion regression checks
 
-Run with the .NET 8 SDK:
+Run with the .NET 10 SDK (also runs automatically in `installers/build-installer.ps1`, i.e. in CI and for every release):
 
 ```sh
 dotnet run --project tests/NavigationCompletion.Tests.csproj --configuration Release

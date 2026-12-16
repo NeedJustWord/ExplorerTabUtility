@@ -34,5 +34,8 @@
     <File Path=".github/ISSUE_TEMPLATE/bug-report.yml" />
     <File Path=".github/ISSUE_TEMPLATE/feature_request.yml" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/NavigationCompletion.Tests.csproj" />
+  </Folder>
   <Project Path="ExplorerTabUtility/ExplorerTabUtility.csproj" Id="f5a13696-3d58-4925-a63e-83d9495a6f0c" />
 </Solution>
