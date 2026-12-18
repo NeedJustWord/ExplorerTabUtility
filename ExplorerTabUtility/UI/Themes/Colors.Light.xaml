@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Light theme. Colors.xaml must contain the same keys, see ThemeManager -->
+
+    <!-- Colors -->
+    <Color x:Key="PrimaryColor">#00737D</Color>
+    <Color x:Key="PrimaryLightColor">#008590</Color>
+    <Color x:Key="TextPrimaryColor">#1F272E</Color>
+    <Color x:Key="TextSecondaryColor">#4A5560</Color>
+    <Color x:Key="TextTertiaryColor">#66717C</Color>
+    <Color x:Key="TextAccentColor">#006874</Color>
+    <Color x:Key="BorderColor">#C3CBD3</Color>
+    <Color x:Key="ControlBackgroundColor">#E9EEF2</Color>
+    <Color x:Key="ControlHoverColor">#DCEBED</Color>
+    <Color x:Key="DangerColor">#C62828</Color>
+    <Color x:Key="DropdownBackgroundColor">#FFFFFF</Color>
+    <Color x:Key="ShadowColor">#5A6570</Color>
+    <Color x:Key="SuccessColor">#2E7D32</Color>
+    <Color x:Key="WarningColor">#B26A00</Color>
+    <Color x:Key="AccentColor">#00737D</Color>
+    <Color x:Key="StatusActiveColor">#43A047</Color>
+    <Color x:Key="StatusInactiveColor">#A7AFB7</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="PrimaryLightBrush" Color="{StaticResource PrimaryLightColor}" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="{StaticResource TextTertiaryColor}" />
+    <SolidColorBrush x:Key="TextAccentBrush" Color="{StaticResource TextAccentColor}" />
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="ControlBackgroundBrush" Color="{StaticResource ControlBackgroundColor}" />
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="{StaticResource ControlHoverColor}" />
+    <SolidColorBrush x:Key="DropdownBackgroundBrush" Color="{StaticResource DropdownBackgroundColor}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="StatusActiveBrush" Color="{StaticResource StatusActiveColor}" />
+    <SolidColorBrush x:Key="StatusInactiveBrush" Color="{StaticResource StatusInactiveColor}" />
+    <SolidColorBrush x:Key="OnPrimaryBrush" Color="White" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#8D98A3" />
+
+    <!-- Gradients -->
+    <LinearGradientBrush x:Key="BackgroundGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFF7F9FB" Offset="0" />
+        <GradientStop Color="#FFEEF2F5" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="TitleBarBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#E5E3E9ED" Offset="0" />
+        <GradientStop Color="#E5D3DCE2" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BorderGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#33C3CBD3" Offset="0.0" />
+        <GradientStop Color="#99009AA6" Offset="0.3" />
+        <GradientStop Color="#BB00838F" Offset="0.5" />
+        <GradientStop Color="#99009AA6" Offset="0.7" />
+        <GradientStop Color="#33C3CBD3" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="CardGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFFFF" Offset="0.0" />
+        <GradientStop Color="#FFFCFDFD" Offset="0.3" />
+        <GradientStop Color="#FFF8FAFB" Offset="0.7" />
+        <GradientStop Color="#FFF4F7F9" Offset="1.0" />
+    </LinearGradientBrush>
+
+</ResourceDictionary>

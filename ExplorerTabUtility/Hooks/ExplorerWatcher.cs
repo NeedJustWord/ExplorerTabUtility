@@ -918,10 +918,10 @@ public class ExplorerWatcher : IHook
         // Await the Task, not the DispatcherOperation: ConfigureAwait.Fody breaks the latter in
         // Release builds (NullReferenceException after the dialog was answered).
         var (result, dontAskAgain) = await Application.Current.Dispatcher.InvokeAsync(() => CustomMessageBox.ShowWithCheckBox(
-            "Do you want to restore previously opened windows?",
+            Localizer.Get("Message.Restore"),
             "Explorer Tab Utility",
-            "Don't ask again (can be changed in Preferences)",
-            "Yes: always restore without asking\nNo: turn off \"Restore previous windows\"",
+            Localizer.Get("Message.Restore.DontAsk"),
+            Localizer.Get("Message.Restore.DontAsk.ToolTip"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question)).Task;
 

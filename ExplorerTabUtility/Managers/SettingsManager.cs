@@ -250,6 +250,27 @@ public static class SettingsManager
         }
     }
 
+    /// <summary>Culture code, e.g. "de", or <see cref="Localizer.Automatic"/></summary>
+    public static string Language
+    {
+        get => Settings.Language;
+        set
+        {
+            Settings.Language = value;
+            SaveSettings();
+        }
+    }
+
+    public static AppTheme Theme
+    {
+        get => Enum.TryParse<AppTheme>(Settings.Theme, out var theme) ? theme : AppTheme.Automatic;
+        set
+        {
+            Settings.Theme = value.ToString();
+            SaveSettings();
+        }
+    }
+
     public static bool SeparateWindowPerDesktop
     {
         get => Settings.SeparateWindowPerDesktop;
@@ -345,6 +366,8 @@ internal class AppSettings
     public bool AskBeforeRestore { get; set; } = true;
     public bool SeparateWindowPerDesktop { get; set; }
     public bool OpenTabNextToCurrent { get; set; }
+    public string Language { get; set; } = Localizer.Automatic;
+    public string Theme { get; set; } = nameof(AppTheme.Automatic);
     public TabSet[]? TabSets { get; set; }
     public int StartTabSet { get; set; }
     public WindowRecord[]? ClosedWindows { get; set; }

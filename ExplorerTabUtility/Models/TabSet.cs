@@ -1,4 +1,5 @@
 using System;
+using ExplorerTabUtility.Helpers;
 
 namespace ExplorerTabUtility.Models;
 
@@ -10,5 +11,9 @@ public class TabSet
     public string Name { get; set; } = string.Empty;
     public string[] Folders { get; set; } = Array.Empty<string>();
 
-    public string GetTitle(int number) => string.IsNullOrWhiteSpace(Name) ? $"Set {number}" : $"Set {number}: {Name}";
+    public string GetTitle(int number)
+    {
+        var title = Localizer.Format("TabSets.Title", number);
+        return string.IsNullOrWhiteSpace(Name) ? title : $"{title}: {Name}";
+    }
 }

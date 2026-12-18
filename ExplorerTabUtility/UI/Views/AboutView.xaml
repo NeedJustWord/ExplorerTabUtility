@@ -132,7 +132,7 @@
         <Style x:Key="AppTitleStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="32" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Cursor" Value="Hand" />
@@ -142,8 +142,8 @@
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="16,0" />
             <Setter Property="Margin" Value="0,8,0,0" />
-            <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryLightBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="Cursor" Value="Hand" />
@@ -177,7 +177,7 @@
                             </LinearGradientBrush>
                         </Setter.Value>
                     </Setter>
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                 </Trigger>
                 <EventTrigger RoutedEvent="MouseEnter">
                     <BeginStoryboard Storyboard="{StaticResource IconPulseAnimation}" />
@@ -189,7 +189,7 @@
             <Setter Property="Width" Value="64" />
             <Setter Property="Height" Value="64" />
             <Setter Property="CornerRadius" Value="32" />
-            <Setter Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryLightBrush}" />
             <Setter Property="BorderThickness" Value="2" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
@@ -221,12 +221,12 @@
 
                 <!-- Header Section with App Logo and Title -->
                 <Border Grid.Row="0"
-                        Background="{StaticResource CardGradientBrush}"
+                        Background="{DynamicResource CardGradientBrush}"
                         Padding="24,20">
                     <StackPanel HorizontalAlignment="Center">
                         <Border Width="90"
                                 Height="90"
-                                BorderBrush="{StaticResource BorderGradientBrush}"
+                                BorderBrush="{DynamicResource BorderGradientBrush}"
                                 BorderThickness="1"
                                 CornerRadius="45"
                                 Margin="0,0,0,12"
@@ -274,12 +274,12 @@
                             <TextBlock Text="{Binding Version, RelativeSource={RelativeSource AncestorType=views:AboutView}}"
                                        FontSize="14"
                                        Margin="12,0,0,0"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        VerticalAlignment="Bottom" />
                         </StackPanel>
 
-                        <TextBlock Text="Enhance your Windows File Explorer experience"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                        <TextBlock Text="{DynamicResource About.Slogan}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    HorizontalAlignment="Center"
                                    Margin="0,0,0,4" />
 
@@ -323,7 +323,7 @@
                                         <ScaleTransform ScaleX="1" ScaleY="1" />
                                     </TextBlock.RenderTransform>
                                 </TextBlock>
-                                <TextBlock Text="Star on GitHub"
+                                <TextBlock Text="{DynamicResource About.Star}"
                                            FontWeight="SemiBold"
                                            VerticalAlignment="Center" />
                             </StackPanel>
@@ -337,10 +337,10 @@
                         <Border CornerRadius="8"
                                 Style="{StaticResource ProfileCardStyle}">
                             <StackPanel>
-                                <TextBlock Text="Developer"
+                                <TextBlock Text="{DynamicResource About.Developer}"
                                            FontWeight="SemiBold"
                                            FontSize="18"
-                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
                                            Margin="0,0,0,16" />
 
                                 <Grid>
@@ -365,7 +365,7 @@
                                                    FontSize="16"
                                                    Cursor="Hand"
                                                    MouseLeftButtonUp="OpenDeveloperPage"
-                                                   Foreground="{StaticResource TextPrimaryBrush}">
+                                                   Foreground="{DynamicResource TextPrimaryBrush}">
                                             <TextBlock.Effect>
                                                 <DropShadowEffect Color="#9575CD"
                                                                   BlurRadius="4"
@@ -386,7 +386,7 @@
                                                        Cursor="Hand"
                                                        TextDecorations="Underline"
                                                        MouseLeftButtonUp="OpenDeveloperPage"
-                                                       Foreground="{StaticResource AccentBrush}" />
+                                                       Foreground="{DynamicResource AccentBrush}" />
                                         </TextBlock>
                                     </StackPanel>
                                 </Grid>

@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Documents;
 using System.Windows.Controls;
+using ExplorerTabUtility.Managers;
 
 namespace ExplorerTabUtility.UI.Behaviors;
 
@@ -125,6 +126,7 @@ public static class HoverBrightness
             _adornedElement = adornedElement;
 
             var color = GetOverlayColor(adornedElement);
+            if (color == Colors.White && ThemeManager.IsLight) color = Colors.Black; // White would be invisible
             var opacity = GetBrightnessFactor(adornedElement);
             var brush = GetOverlayBrush(adornedElement);
             if (brush == Brushes.Transparent)

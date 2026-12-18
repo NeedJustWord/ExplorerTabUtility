@@ -3,7 +3,7 @@
 
     <!-- CheckBox Style -->
     <Style x:Key="CustomCheckBoxStyle" TargetType="CheckBox">
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Margin" Value="0,8,0,8" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
@@ -20,14 +20,14 @@
                                 Grid.Column="0"
                                 Width="18"
                                 Height="18"
-                                Background="{StaticResource ControlBackgroundBrush}"
-                                BorderBrush="{StaticResource BorderBrush}"
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="2"
                                 VerticalAlignment="Center">
                             <Path x:Name="CheckMark"
                                   Data="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z"
-                                  Fill="{StaticResource TextPrimaryBrush}"
+                                  Fill="{DynamicResource OnPrimaryBrush}"
                                   Stretch="Uniform"
                                   Width="10"
                                   Height="10"
@@ -45,15 +45,15 @@
                             <Setter Property="Opacity" Value="0.7" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="CheckboxBorder" Property="Background" Value="{StaticResource PrimaryBrush}" />
-                            <Setter TargetName="CheckboxBorder" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="CheckboxBorder" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter TargetName="CheckboxBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                             <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="CheckboxBorder" Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}" />
+                            <Setter TargetName="CheckboxBorder" Property="BorderBrush" Value="{DynamicResource PrimaryLightBrush}" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="CheckboxBorder" Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}" />
+                            <Setter TargetName="CheckboxBorder" Property="BorderBrush" Value="{DynamicResource PrimaryLightBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

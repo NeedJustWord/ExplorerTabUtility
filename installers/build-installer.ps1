@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Same script locally and in CI (.github/workflows/build.yml and release.yml):
-      0. Runs the regression tests (tests\NavigationCompletion.Tests.csproj).
+      0. Runs the regression tests (tests\NavigationCompletion.Tests.csproj) and checks the language files (tools\check-languages.ps1).
       1. Publishes net10.0-windows and net481 for x64, x86 and arm64 via MSBuild
          (the version is passed in, so a release tag vX.Y.Z decides the version).
       2. Creates the release ZIPs (root folder "ExplorerTabUtility") and an extracted
@@ -64,6 +64,7 @@ if (-not $iscc) { throw 'Inno Setup 6 (ISCC.exe) not found. Install it e.g. with
 Write-Host 'Running regression tests...' -ForegroundColor Cyan
 & dotnet run --project (Join-Path $repoRoot 'tests\NavigationCompletion.Tests.csproj') -c Release
 if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed' }
+& (Join-Path $repoRoot 'tools\check-languages.ps1')
 
 # --- Build ------------------------------------------------------------------
 foreach ($dir in $ArtifactsDir, $distDir) {

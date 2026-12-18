@@ -3,6 +3,7 @@ using System.Threading;
 using System.Windows.Controls;
 using ExplorerTabUtility.UI.Views;
 using ExplorerTabUtility.Helpers;
+using ExplorerTabUtility.Managers;
 
 namespace ExplorerTabUtility;
 
@@ -13,6 +14,9 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        Localizer.Apply(SettingsManager.Language);
+        ThemeManager.Apply();
+
         _mutex = new Mutex(true, Constants.MutexId, out var createdNew);
 
         if (createdNew)
@@ -24,10 +28,7 @@ public partial class App : Application
             return;
         }
 
-        CustomMessageBox.Show("""
-                              Another instance is already running.
-                              Check in System Tray Icons.
-                              """, Constants.AppName, icon: MessageBoxImage.Information);
+        CustomMessageBox.Show(Localizer.Get("Message.AlreadyRunning"), Constants.AppName, icon: MessageBoxImage.Information);
         Shutdown();
     }
 
