@@ -122,6 +122,9 @@ public static class WinApi
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     public static extern int SHGetNameFromIDList(nint pidl, uint sigdnName, [MarshalAs(UnmanagedType.LPWStr)] out string? ppszName);
 
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+    public static extern int PathCreateFromUrl(string url, StringBuilder path, ref uint length, uint flags);
+
     [DllImport("oleacc.dll")]
     public static extern nint AccessibleObjectFromPoint(Point pt, [Out, MarshalAs(UnmanagedType.Interface)] out IAccessible accObj, [Out] out object ChildID);
 

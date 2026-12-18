@@ -12,6 +12,8 @@ public class HotKeyProfile
     public HotkeyScope Scope { get; set; }
     public HotKeyAction Action { get; set; }
     public string? Path { get; set; }
+    /// <summary>Number (1-10) of the set for OpenTabSet.</summary>
+    public int TabSet { get; set; } = 1;
     public bool IsHandled { get; set; } = true;
     public bool IsEnabled { get; set; } = true;
     public bool IsAsTab { get; set; } = true;
@@ -40,6 +42,7 @@ public class HotKeyProfile
             Scope = Scope,
             Action = Action,
             Path = Path,
+            TabSet = TabSet,
             IsHandled = IsHandled,
             IsEnabled = IsEnabled,
             IsAsTab = IsAsTab,

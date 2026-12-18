@@ -33,6 +33,9 @@ public class ExplorerWatcher : IHook
     private ShellPathComparer _shellPathComparer = null!;
     private StaTaskScheduler _staTaskScheduler = null!;
     private nint _mainWindowHandle;
+    // New windows waiting to become a tab. They will be closed, so never reuse their tab nor open tabs in them.
+    private readonly ConcurrentDictionary<nint, byte> _convertingWindows = new();
+    private readonly List<nint> _targetWindows = []; // Chosen with SetTargetWindow, latest first. Also its lock
     private readonly ConcurrentDictionary<nint, byte> _processedHWnds = new();
     // Top-level HWNDs of windows ETU already tracks (value = number of tab objects), so the foreground hook never hides them
     private readonly ConcurrentDictionary<nint, int> _registeredHWnds = new();
@@ -51,6 +54,8 @@ public class ExplorerWatcher : IHook
     private string? _lastSnapshot;
     private WindowRecord? _lastClosedTab; // not yet checked whether it belonged to the last window
     private int _restorePromptActive;
+    private volatile bool _isOpeningTabSet;
+    private Task<bool>? _restoreTask; // Restore that was started because the first window opened
 
     private nint _eventObjectShowHookId;
     private WinEventDelegate? _eventObjectShowHookCallback;
@@ -113,6 +118,17 @@ public class ExplorerWatcher : IHook
         return result.GroupBy(w => w.Location).Select(g => g.First()).ToList();
     }
 
+    /// <summary>Locations of all open tabs except Explorer's start page, each once, as readable paths.</summary>
+    public IReadOnlyList<string> GetOpenLocations()
+    {
+        lock (_windowEntryDictLock)
+            return _windowEntryDict.Values
+                .Where(w => !string.IsNullOrWhiteSpace(w.Location) && w.Location != _defaultLocation)
+                .Select(w => Helper.ToDisplayPath(w.Location!))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+    }
+
     public async Task SwitchTo(string location, nint windowHandle = 0, string[]? selectedItems = null, bool asTab = true, bool duplicate = false)
     {
         var windowToOpen = new WindowRecord(location, windowHandle, selectedItems);
@@ -125,7 +141,7 @@ public class ExplorerWatcher : IHook
         await OpenTabNavigateWithSelection(windowToOpen, windowHandle, duplicate, true);
     }
     
-    public nint SearchForTab(string targetPath, nint destinationWindow = 0)
+    public nint SearchForTab(string targetPath, nint destinationWindow = 0, bool anyDesktop = true)
     {
         nint targetPidl = 0;
         try
@@ -144,6 +160,10 @@ public class ExplorerWatcher : IHook
                     continue;
                 if (!Helper.IsTimeUp(windowInfo.CreatedAt, 2_000) &&
                     (destinationWindow == 0 || WinApi.GetParent(tabHandle.Value) != destinationWindow))
+                    continue;
+                if (_convertingWindows.ContainsKey(WinApi.GetParent(tabHandle.Value)))
+                    continue;
+                if (!anyDesktop && !IsUsableOnThisDesktop(WinApi.GetParent(tabHandle.Value)))
                     continue;
 
                 var comparePath = windowInfo.Location ?? GetLocation(window);
@@ -345,8 +365,10 @@ public class ExplorerWatcher : IHook
     /// <summary>
     /// Opens the records one after another in the same window. Records that could not be opened go back to the history.
     /// </summary>
-    private async Task ReopenRecords(List<WindowRecord> records, nint windowHandle, bool inNewWindow = false)
+    /// <returns>The window that received the tabs.</returns>
+    private async Task<nint> ReopenRecords(List<WindowRecord> records, nint windowHandle, bool inNewWindow = false, bool rememberFailed = true)
     {
+        var ownWindow = inNewWindow; // All of them belong into the new window, even if open elsewhere
         var failed = new List<WindowRecord>();
         var target = !inNewWindow && Helper.IsFileExplorerWindow(windowHandle) ? windowHandle : 0;
 
@@ -372,8 +394,8 @@ public class ExplorerWatcher : IHook
                 }
 
                 // Explorer is sometimes slow to create a tab right after its process started
-                if (!await OpenTabNavigateWithSelection(record, target) &&
-                    !await OpenTabNavigateWithSelection(record, target))
+                if (!await OpenTabNavigateWithSelection(record, target, isDuplicate: ownWindow) &&
+                    !await OpenTabNavigateWithSelection(record, target, isDuplicate: ownWindow))
                     failed.Add(record);
             }
             catch (Exception ex)
@@ -383,9 +405,11 @@ public class ExplorerWatcher : IHook
             }
         }
 
-        if (failed.Count == 0) return;
-        lock (_closedWindowsLock)
-            _closedWindows.AddRange(failed);
+        if (rememberFailed && failed.Count > 0)
+            lock (_closedWindowsLock)
+                _closedWindows.AddRange(failed);
+
+        return target;
     }
     private Task<nint> WaitForTrackedWindow(nint[] currentWindows)
     {
@@ -417,8 +441,15 @@ public class ExplorerWatcher : IHook
     }
     public void SetTargetWindow(nint windowHandle)
     {
-        if (Helper.IsFileExplorerWindow(windowHandle))
-            _mainWindowHandle = windowHandle;
+        if (!Helper.IsFileExplorerWindow(windowHandle)) return;
+
+        _mainWindowHandle = windowHandle;
+        lock (_targetWindows)
+        {
+            // With a separate window per desktop, every desktop keeps its own target
+            _targetWindows.RemoveAll(h => h == windowHandle || !Helper.IsFileExplorerWindow(h));
+            _targetWindows.Insert(0, windowHandle);
+        }
     }
     public void NavigateBackForward(nint windowHandle, bool isForward)
     {
@@ -480,20 +511,27 @@ public class ExplorerWatcher : IHook
 
         return _shownHWnds.TryAdd(hWnd, 0);
     }
-    private static void HideWindowWithFailsafe(nint hWnd)
+    private void HideWindowWithFailsafe(nint hWnd)
     {
         Helper.HideWindow(hWnd, SettingsManager.HaveThemeIssue);
 
         // Failsafe: a window hidden here that was never converted to a tab (destroyed) nor shown again
         // (cache removed) must not stay invisible. Show it the same way OnShellWindowRegistered does.
-        _ = Task.Delay(5_000).ContinueWith(_ =>
+        _ = ShowIfForgotten();
+        return;
+
+        async Task ShowIfForgotten()
         {
+            // Still waiting for its turn when many folders are opened at once
+            do await Task.Delay(5_000);
+            while (_convertingWindows.ContainsKey(hWnd));
+
             if (!WinApi.IsWindow(hWnd) || !Helper.HiddenWindows.ContainsKey(hWnd)) return;
 
             Helper.ShowWindow(hWnd, removeCache: true);
             if (!SettingsManager.HaveThemeIssue)
                 Helper.UpdateWindowLayered(hWnd, remove: true);
-        }, TaskScheduler.Default);
+        }
     }
     // EVENT_SYSTEM_FOREGROUND fires for a new window before EVENT_OBJECT_SHOW, hide it early to avoid the flash.
     // OnWindowShown stays as the fallback.
@@ -546,11 +584,12 @@ public class ExplorerWatcher : IHook
                 if (_windowEntryDict.Count == 1)
                 {
                     _mainWindowHandle = new IntPtr(window.HWND);
+                    _restoreTask = null;
 
                     if (SettingsManager.RestorePreviousWindows)
                     {
                         MarkLastClosedWindowForRestore();
-                        _ = RestorePreviousWindows();
+                        _restoreTask = RestorePreviousWindows();
                     }
                 }
                 
@@ -608,7 +647,9 @@ public class ExplorerWatcher : IHook
             }
 
             // Prefer real Explorer HWNDs over COM dict count (avoids ghost entries after sleep/crash)
-            var mainWindow = Helper.IsFileExplorerWindow(_mainWindowHandle) ? _mainWindowHandle : GetMainWindowHWnd(hWnd);
+            var mainWindow = !SettingsManager.SeparateWindowPerDesktop && Helper.IsFileExplorerWindow(_mainWindowHandle)
+                ? _mainWindowHandle
+                : GetMainWindowHWnd(hWnd);
             var shouldReopenAsTab = (_isForcingTabs || _reuseTabs) &&
                                     HasOtherExplorerWindows(hWnd) &&
                                     hWnd != mainWindow &&
@@ -616,9 +657,14 @@ public class ExplorerWatcher : IHook
                                     Helper.GetAllExplorerTabs(hWnd).Take(2).Count() == 1;
 
             if (shouldReopenAsTab)
+                _convertingWindows.TryAdd(hWnd, 0);
+
+            if (shouldReopenAsTab)
                 Helper.HideWindow(hWnd, SettingsManager.HaveThemeIssue);
             else
                 PreventWindowHiding(hWnd);
+
+            OpenStartTabsIfFirst(hWnd, location);
 
             // Check if it is a detached tab
             var isRecentlyClosed = TryGetRecentlyClosedWindow(location, out var closedWindow);
@@ -631,13 +677,17 @@ public class ExplorerWatcher : IHook
             {
                 showAgain = false;
 
+                // Never add a tab to a window that is just being closed, Explorer may crash
+                if (_lastClosedTab?.Handle == mainWindow) await WaitForClosingWindow();
+
                 // Shell registration can precede Explorer's /select request.
                 // Keep the source alive until selection has had time to arrive (#144).
                 var selection = await CaptureInitialSelectionAsync(window);
                 var converted = await OpenTabNavigateWithSelection(
                     new WindowRecord(location, hWnd, selection), mainWindow);
 
-                if (converted)
+                // Explorer may have opened another folder as a tab in this window meanwhile, then it has to stay
+                if (converted && Helper.GetAllExplorerTabs(hWnd).Take(2).Count() < 2)
                 {
                     try { window.Quit(); } catch { /* already closing */ }
                     RemoveWindowAndUnhookEvents(window, windowInfo);
@@ -646,8 +696,12 @@ public class ExplorerWatcher : IHook
 
                 // Conversion failed: keep the new window visible instead of losing it
                 showAgain = true;
+                _convertingWindows.TryRemove(hWnd, out _);
                 PreventWindowHiding(hWnd);
                 HookWindowEvents(window, windowInfo);
+
+                // The previous window was still closing, so this is the first one after all
+                OpenStartTabsIfFirst(hWnd, location);
                 return;
             }
 
@@ -664,6 +718,8 @@ public class ExplorerWatcher : IHook
         catch {/**/}
         finally
         {
+            _convertingWindows.TryRemove(hWnd, out _);
+
             if (showAgain && hWnd != 0)
             {
                 await Helper.DoUntilNotDefaultAsync(() => Helper.ShowWindow(hWnd, removeCache: false), 1_500, 200);
@@ -795,7 +851,7 @@ public class ExplorerWatcher : IHook
 
                 // Explorer was opened again before the old window had finished closing
                 if (_windowEntryDict.Count > 0 && SettingsManager.RestorePreviousWindows)
-                    _ = RestorePreviousWindows();
+                    _restoreTask = RestorePreviousWindows();
             }
         }, TaskScheduler.Default);
 
@@ -806,12 +862,13 @@ public class ExplorerWatcher : IHook
     /// Groups the tabs of windows that were closed as a whole: same window handle, the window is gone and
     /// the tabs were closed right after each other. Caller must hold _closedWindowsLock.
     /// </summary>
-    private void AssignWindowGroups()
+    /// <param name="closingWindow">A window without tabs that still exists, but is about to disappear.</param>
+    private void AssignWindowGroups(nint closingWindow = 0)
     {
         foreach (var tabs in _closedWindows
                      .Where(w => !w.IsTransient && w.Handle != 0 && w.GroupId == null)
                      .GroupBy(w => w.Handle)
-                     .Where(g => !WinApi.IsWindow(g.Key)))
+                     .Where(g => g.Key == closingWindow || !WinApi.IsWindow(g.Key)))
         {
             // Walk back from the last closed tab, tabs closed one by one earlier stay separate
             var group = new List<WindowRecord>();
@@ -837,9 +894,12 @@ public class ExplorerWatcher : IHook
         var last = Interlocked.Exchange(ref _lastClosedTab, null);
         if (last == null || !SettingsManager.RestorePreviousWindows) return;
 
+        // If Explorer is opened again quickly, the old window has lost its tabs but not disappeared yet
+        var isClosing = _windowEntryDict.Values.All(w => w.Handle != last.Handle);
+
         lock (_closedWindowsLock)
         {
-            AssignWindowGroups();
+            AssignWindowGroups(isClosing ? last.Handle : 0);
             var group = last.GroupId;
             if (group == null || !_closedWindows.Contains(last)) return;
 
@@ -872,12 +932,107 @@ public class ExplorerWatcher : IHook
         return result;
     }
 
-    private async Task RestorePreviousWindows()
+    /// <summary>
+    /// Opens the tab set chosen for File Explorer in the first Explorer window, unless previous tabs are restored there.
+    /// </summary>
+    private async Task OpenStartTabs(nint hWnd)
+    {
+        try
+        {
+            // If the last window was closed only just now, it is not decided yet whether to restore it
+            await Helper.DoUntilConditionAsync(() => _lastClosedTab == null, done => done, 2 * SameWindowCloseGapMs, 50);
+
+            Task<bool>? restoreTask;
+            lock (_windowEntryDictLock)
+            {
+                restoreTask = _restoreTask;
+                _restoreTask = null;
+            }
+            if (restoreTask != null && await restoreTask) return;
+
+            // The default location is open already
+            var records = (await GetTabSetRecords(SettingsManager.StartTabSet))
+                .Where(r => r.Location != _defaultLocation).ToList();
+
+            // The user may have closed the window meanwhile
+            if (records.Count == 0 || !Helper.IsFileExplorerWindow(hWnd)) return;
+
+            var target = await ReopenRecords(records, hWnd, rememberFailed: false);
+            if (target == hWnd) SelectTabByIndex(hWnd, 0);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Opening the start tabs failed: {ex}");
+        }
+    }
+    private void OpenStartTabsIfFirst(nint hWnd, string location)
+    {
+        // Only if opened on its own (Win+E, taskbar), not to show a particular folder
+        if (SettingsManager.StartTabSet <= 0 || _isOpeningTabSet || location != _defaultLocation) return;
+
+        // Not by window handles, a window that is closing exists a little longer than its tabs
+        lock (_windowEntryDictLock)
+            if (_windowEntryDict.Count != 1) return;
+
+        _ = OpenStartTabs(hWnd);
+    }
+    private static Task<List<WindowRecord>> GetTabSetRecords(int number)
+    {
+        var folders = SettingsManager.TabSets.ElementAtOrDefault(number - 1)?.Folders ?? [];
+
+        // Off the UI thread, looking for a folder on a missing network drive takes a while
+        return Task.Run(() => folders
+            .Select(Helper.NormalizeLocation)
+            .Where(IsOpenableLocation)
+            .Select(location => new WindowRecord(location))
+            .ToList());
+    }
+
+    /// <summary>Opens all folders of a tab set, either in the current window or in a new one.</summary>
+    public async Task OpenTabSet(int number, bool asTab, nint windowHandle, int delay = 0)
+    {
+        if (delay > 0) await Task.Delay(delay);
+
+        var records = await GetTabSetRecords(number);
+        if (records.Count == 0) return;
+
+        await WaitForClosingWindow();
+
+        // The set was asked for, so neither offer to restore the last window nor add the start tabs.
+        // The closed tabs stay available for ReopenClosed.
+        Interlocked.Exchange(ref _lastClosedTab, null);
+        bool hasWindows;
+        lock (_windowEntryDictLock) hasWindows = _windowEntryDict.Count > 0;
+        if (!hasWindows)
+            lock (_closedWindowsLock)
+                foreach (var record in _closedWindows) record.Restore = false;
+
+        _isOpeningTabSet = true;
+        try
+        {
+            var target = await ReopenRecords(records, windowHandle, inNewWindow: !asTab, rememberFailed: false);
+            if (target != 0 && (!asTab || !hasWindows)) SelectTabByIndex(target, 0);
+        }
+        finally
+        {
+            _isOpeningTabSet = false;
+        }
+    }
+    private static bool IsOpenableLocation(string location)
+    {
+        if (location.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)) return true;
+
+        // Explorer shows an error message for missing folders, and starts a browser or program for anything else
+        return System.IO.Path.IsPathRooted(location) && System.IO.Directory.Exists(location);
+    }
+
+    /// <returns>Whether previous tabs were restored.</returns>
+    private async Task<bool> RestorePreviousWindows()
     {
         lock (_closedWindowsLock)
-            if (!_closedWindows.Any(w => w.Restore && IsReopenable(w))) return;
+            if (!_closedWindows.Any(w => w.Restore && IsReopenable(w))) return false;
 
-        if (Interlocked.Exchange(ref _restorePromptActive, 1) != 0) return;
+        if (Interlocked.Exchange(ref _restorePromptActive, 1) != 0) return false;
         try
         {
             var result = SettingsManager.AskBeforeRestore ? await AskToRestore() : MessageBoxResult.Yes;
@@ -887,16 +1042,18 @@ public class ExplorerWatcher : IHook
             {
                 records = _closedWindows.Where(w => w.Restore && IsReopenable(w)).ToList();
                 foreach (var record in _closedWindows) record.Restore = false;
-                if (result != MessageBoxResult.Yes) return; // Still in the history
+                if (result != MessageBoxResult.Yes) return false; // Still in the history
 
                 foreach (var record in records) _closedWindows.Remove(record);
             }
 
             await ReopenRecords(records, 0);
+            return true;
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"Restore failed: {ex}");
+            return false;
         }
         finally
         {
@@ -973,7 +1130,7 @@ public class ExplorerWatcher : IHook
             {
                 var destination = windowHandle != windowToOpen.Handle && Helper.IsFileExplorerWindow(windowHandle)
                     ? windowHandle : 0;
-                var existingTab = SearchForTab(windowToOpen.Location, destination);
+                var existingTab = SearchForTab(windowToOpen.Location, destination, anyDesktop: forceTabReuse);
                 if (existingTab != 0 && WinApi.IsWindow(existingTab))
                 {
                     windowHandle = WinApi.GetParent(existingTab);
@@ -997,6 +1154,9 @@ public class ExplorerWatcher : IHook
                 ? windowHandle
                 : GetMainWindowHWnd(windowToOpen.Handle);
 
+            // The target was closed and only the incoming window itself is left: keep that one
+            if (_convertingWindows.ContainsKey(mainWindowHWnd)) return false;
+
             if (mainWindowHWnd == 0)
             {
                 // No valid target: open as a separate window only when caller did not already create one
@@ -1015,11 +1175,11 @@ public class ExplorerWatcher : IHook
             await RequestToOpenNewTab(mainWindowHWnd, lockToOpenWindows: false);
 
             // Wait for the new tab
-            var newTabHandle = await Helper.ListenForNewExplorerTabAsync(mainWindowHWnd, currentTabs, 2_000);
+            var newTabHandle = await Helper.ListenForNewExplorerTabAsync(mainWindowHWnd, currentTabs, 5_000);
             if (newTabHandle == 0) return false;
 
             // Get the window object
-            var window = await Helper.DoUntilNotDefaultAsync(() => GetWindowByTabHandle(newTabHandle), 2_000, 50);
+            var window = await Helper.DoUntilNotDefaultAsync(() => GetWindowByTabHandle(newTabHandle), 5_000, 50);
             if (window == null) return false;
 
             DWebBrowserEvents2_NavigateComplete2EventHandler navigateHandler = null!;
@@ -1100,8 +1260,34 @@ public class ExplorerWatcher : IHook
         var elapsed = unchecked((int)later - (int)earlier);
         return elapsed >= 0 && elapsed <= milliseconds;
     }
+    /// <summary>With a separate window per virtual desktop, windows on other desktops must not receive tabs.</summary>
+    private static bool IsUsableOnThisDesktop(nint window)
+    {
+        return !SettingsManager.SeparateWindowPerDesktop || VirtualDesktop.IsOnCurrentDesktop(window);
+    }
+    private nint GetMainWindowOnThisDesktop(nint otherThan)
+    {
+        // Leaves _mainWindowHandle alone, it may belong to another desktop
+        nint[] targets;
+        lock (_targetWindows) targets = _targetWindows.ToArray();
+
+        var target = targets.FirstOrDefault(h =>
+            h != otherThan && Helper.IsFileExplorerWindow(h) && VirtualDesktop.IsOnCurrentDesktop(h));
+        if (target != 0) return target;
+
+        target = Helper.GetAllExplorerWindows()
+            .Where(h => h != otherThan && !_convertingWindows.ContainsKey(h) && WinApi.IsWindow(h) && VirtualDesktop.IsOnCurrentDesktop(h))
+            .Reverse() // The oldest first
+            .OrderByDescending(h => Helper.GetAllExplorerTabs(h).Count())
+            .FirstOrDefault();
+        if (target != 0) return target;
+
+        return Helper.IsFileExplorerWindow(otherThan) && VirtualDesktop.IsOnCurrentDesktop(otherThan) ? otherThan : 0;
+    }
     private nint GetMainWindowHWnd(nint otherThan)
     {
+        if (SettingsManager.SeparateWindowPerDesktop) return GetMainWindowOnThisDesktop(otherThan);
+
         if (Helper.IsFileExplorerWindow(_mainWindowHandle) && _mainWindowHandle != otherThan)
             return _mainWindowHandle;
 
@@ -1109,7 +1295,7 @@ public class ExplorerWatcher : IHook
 
         // Get another handle other than the newly created one. (In case if it is still alive.)
         _mainWindowHandle = allWindows
-            .Where(h => h != otherThan && WinApi.IsWindow(h))
+            .Where(h => h != otherThan && !_convertingWindows.ContainsKey(h) && WinApi.IsWindow(h))
             .Reverse() // To get the last one in the z-index (the oldest)
             .OrderByDescending(h => WinApi.FindAllWindowsEx("ShellTabWindowClass", h).Count()) // The one with the most tabs first
             .FirstOrDefault();
@@ -1121,7 +1307,7 @@ public class ExplorerWatcher : IHook
 
     private static bool HasOtherExplorerWindows(nint exceptHwnd)
     {
-        return Helper.GetAllExplorerWindows().Any(h => h != exceptHwnd && WinApi.IsWindow(h));
+        return Helper.GetAllExplorerWindows().Any(h => h != exceptHwnd && WinApi.IsWindow(h) && IsUsableOnThisDesktop(h));
     }
 
     private static nint GetWindowHandle(InternetExplorer window)

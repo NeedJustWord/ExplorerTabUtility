@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly ProfileManager _profileManager;
     private readonly SystemTrayIcon _notifyIconManager;
     private nint _handle;
+    private int _editedTabSet = -1; // Index of the set shown on the Tab Sets page
 
     public MainWindow()
     {
@@ -42,6 +43,8 @@ public partial class MainWindow : Window
         CbSaveClosedHistory.IsChecked = SettingsManager.SaveClosedHistory;
         CbRestorePreviousWindows.IsChecked = SettingsManager.RestorePreviousWindows;
         CbAskBeforeRestore.IsChecked = SettingsManager.AskBeforeRestore;
+        CbSeparateWindowPerDesktop.IsChecked = SettingsManager.SeparateWindowPerDesktop;
+        UpdateTabSetList(0);
         UpdateTrayIconVisibility(false);
 
         if (SettingsManager.AutoUpdate)
@@ -72,6 +75,14 @@ public partial class MainWindow : Window
         CbRestorePreviousWindows.Unchecked += CbRestorePreviousWindows_CheckedChanged;
         CbAskBeforeRestore.Checked += CbAskBeforeRestore_CheckedChanged;
         CbAskBeforeRestore.Unchecked += CbAskBeforeRestore_CheckedChanged;
+        CbSeparateWindowPerDesktop.Checked += CbSeparateWindowPerDesktop_CheckedChanged;
+        CbSeparateWindowPerDesktop.Unchecked += CbSeparateWindowPerDesktop_CheckedChanged;
+        CbTabSets.SelectionChanged += CbTabSets_SelectionChanged;
+        TxtTabSetName.LostKeyboardFocus += (_, _) => SaveTabSet();
+        TxtTabSetFolders.LostKeyboardFocus += (_, _) => SaveTabSet();
+        CbStartTabSet.Click += CbStartTabSet_Click;
+        BtnAddTabSetShortcut.Click += BtnAddTabSetShortcut_Click;
+        BtnAddOpenTabs.Click += BtnAddOpenTabs_Click;
         SettingsManager.StaticPropertyChanged += OnSettingChanged;
         CbAutoUpdate.Checked += CbAutoUpdate_CheckedChanged;
         CbAutoUpdate.Unchecked += CbAutoUpdate_CheckedChanged;
@@ -117,6 +128,7 @@ public partial class MainWindow : Window
     private void HideWindow(bool exit = false)
     {
         Dispatcher.BeginInvoke(Hide);
+        SaveTabSet();
 
         if (CbAutoSaveProfiles.IsChecked != true) return;
 
@@ -192,6 +204,87 @@ public partial class MainWindow : Window
     private void CbAskBeforeRestore_CheckedChanged(object? _, RoutedEventArgs __)
     {
         SettingsManager.AskBeforeRestore = CbAskBeforeRestore.IsChecked ?? true;
+    }
+
+    private void CbSeparateWindowPerDesktop_CheckedChanged(object? _, RoutedEventArgs __)
+    {
+        SettingsManager.SeparateWindowPerDesktop = CbSeparateWindowPerDesktop.IsChecked ?? false;
+    }
+
+    private void UpdateTabSetList(int selectedIndex)
+    {
+        CbTabSets.ItemsSource = SettingsManager.TabSets.Select((set, i) => set.GetTitle(i + 1)).ToArray();
+        CbTabSets.SelectedIndex = selectedIndex;
+    }
+
+    private void CbTabSets_SelectionChanged(object? _, RoutedEventArgs __)
+    {
+        // -1 while the list itself is being replaced
+        var index = CbTabSets.SelectedIndex;
+        if (index < 0 || index == _editedTabSet) return;
+
+        SaveTabSet(updateList: false);
+        ShowTabSet(index);
+
+        // Show a changed name of the previous set
+        Dispatcher.BeginInvoke(() => UpdateTabSetList(_editedTabSet));
+    }
+
+    private void ShowTabSet(int index)
+    {
+        var tabSet = SettingsManager.TabSets[index];
+        _editedTabSet = index;
+        TxtTabSetName.Text = tabSet.Name;
+        TxtTabSetFolders.Text = string.Join(Environment.NewLine, tabSet.Folders);
+        CbStartTabSet.IsChecked = SettingsManager.StartTabSet == index + 1;
+    }
+
+    private string[] GetEnteredFolders() => TxtTabSetFolders.Text
+        .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+        .Select(line => line.Trim().Trim('"'))
+        .Where(line => line.Length > 0)
+        .ToArray();
+
+    private void SaveTabSet(bool updateList = true)
+    {
+        if (_editedTabSet < 0) return;
+
+        var tabSets = SettingsManager.TabSets;
+        var entered = new TabSet { Name = TxtTabSetName.Text.Trim(), Folders = GetEnteredFolders() };
+        var saved = tabSets[_editedTabSet];
+        if (entered.Name == saved.Name && entered.Folders.SequenceEqual(saved.Folders)) return;
+
+        tabSets[_editedTabSet] = entered;
+        SettingsManager.TabSets = tabSets;
+        if (updateList) UpdateTabSetList(_editedTabSet);
+    }
+
+    private void CbStartTabSet_Click(object? _, RoutedEventArgs __)
+    {
+        SettingsManager.StartTabSet = CbStartTabSet.IsChecked == true ? _editedTabSet + 1 : 0;
+    }
+
+    private void BtnAddOpenTabs_Click(object? _, RoutedEventArgs __)
+    {
+        TxtTabSetFolders.Text = string.Join(Environment.NewLine,
+            GetEnteredFolders().Concat(_hookManager.GetOpenLocations()).Distinct(StringComparer.OrdinalIgnoreCase));
+        SaveTabSet();
+    }
+
+    private void BtnAddTabSetShortcut_Click(object? _, RoutedEventArgs __)
+    {
+        SaveTabSet();
+        _profileManager.AddProfile(new HotKeyProfile
+        {
+            Name = SettingsManager.TabSets[_editedTabSet].GetTitle(_editedTabSet + 1),
+            Action = HotKeyAction.OpenTabSet,
+            TabSet = _editedTabSet + 1
+        });
+
+        // Continue on the Shortcuts page, the hotkeys are still missing
+        NavigationList.SelectedIndex = 0;
+        Dispatcher.BeginInvoke(() => (ProfilesPanel.Children[ProfilesPanel.Children.Count - 1] as FrameworkElement)?.BringIntoView(),
+            System.Windows.Threading.DispatcherPriority.Background);
     }
 
     // "Don't ask again" in the restore dialog changes these settings too, keep the check boxes in step

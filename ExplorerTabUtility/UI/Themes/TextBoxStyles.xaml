@@ -162,6 +162,7 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Margin" Value="4" />
         <Setter Property="Padding" Value="8,6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="IBeam" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="ContextMenu">
@@ -179,12 +180,12 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="4">
                         <Grid>
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" />
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                             <TextBlock x:Name="HintText"
                                        Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        Margin="{TemplateBinding Padding}"
-                                       VerticalAlignment="Center"
+                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                        Opacity="0.4"
                                        Visibility="Collapsed" />
                         </Grid>

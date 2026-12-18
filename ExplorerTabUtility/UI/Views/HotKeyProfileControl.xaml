@@ -91,6 +91,10 @@
                          ContextMenu="{StaticResource TextBoxCustomContextMenu}"
                          ToolTip="Path to open when the hotkeys are pressed. (folder, file, website, CLSID)" />
 
+                <!-- Tab set (instead of the path) -->
+                <ComboBox Grid.Column="0" x:Name="CbTabSet" Style="{StaticResource CustomComboBoxStyle}" Visibility="Collapsed"
+                          ToolTip="Tab set to open when the hotkeys are pressed. Edit the sets on the Tab Sets page" />
+
                 <!-- Delay -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6"
                             ToolTip="Delay in milliseconds before performing the action">

@@ -456,6 +456,16 @@ public static class Helper
 
         return location.Replace('/', '\\');
     }
+    /// <summary>Turns a location as reported by Explorer (file:///C:/My%20Folder) into a path people can read.</summary>
+    public static string ToDisplayPath(string location)
+    {
+        if (!location.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) return location;
+
+        // Explorer escapes umlauts etc. with the ANSI code page (%DC), which System.Uri does not understand
+        var path = new System.Text.StringBuilder(2084);
+        var length = (uint)path.Capacity;
+        return WinApi.PathCreateFromUrl(location.Replace('\\', '/'), path, ref length, 0) == 0 ? path.ToString() : location;
+    }
     public static string GetDefaultExplorerLocation(ShellPathComparer? shellPathComparer = null)
     {
         var id = RegistryManager.GetDefaultExplorerLaunchId();

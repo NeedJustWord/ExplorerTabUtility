@@ -196,10 +196,20 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 - **Save closed history**: Save recently closed windows for reopening later (ReopenClosed, Tab Search)
 - **Restore previous windows**: Offer to restore previously opened windows after a restart or crash, or after closing the last window with several tabs
 - **Ask before restoring**: Show the confirmation dialog before restoring. Disable it to always restore without asking; enable it to undo "Don't ask again"
+- **Separate window for each virtual desktop**: Open new tabs only in a window on the current virtual desktop. If there is none, a new window is opened there. Each desktop keeps its own target window (`SetTargetWindow`)
 - **Hide tray icon**: Hide the system tray icon for a cleaner taskbar experience.
   * You must first configure a hotkey with the `ToggleVisibility` action before enabling this option
 
 ![Preferences](https://cdn.jsdelivr.net/gh/w4po/ExplorerTabUtility@master/Assets/Preferences.png)
+</details>
+
+<details>
+<summary>🗂️ Tab Sets</summary>
+
+- Up to ten sets of folders that are opened together as tabs, one folder per line. Missing folders are skipped
+- **Add open tabs** takes over the folders that are currently open
+- **Add shortcut** creates a hotkey profile for the set (action `OpenTabSet`), then choose its hotkeys on the Shortcuts page
+- **Open this set with File Explorer** opens one of the sets when the first File Explorer window opens (Win+E, taskbar). Not used when a particular folder is opened or when previous windows are restored
 </details>
 
 <details>
@@ -221,6 +231,7 @@ Each profile contains the following settings:
      - `Open`: Open a specific location
      - `Duplicate`: Duplicate the current tab
      - `ReopenClosed`: Reopen the last closed tab, or the last closed window with all of its tabs
+     - `OpenTabSet`: Open all folders of a tab set, in the current or in a new window (toggle `Tab` option)
      - `TabSearch`: Open the tab search/switcher popup
      - `NavigateBack`: Navigate back in the current tab
      - `NavigateForward`: Navigate forward in the current tab

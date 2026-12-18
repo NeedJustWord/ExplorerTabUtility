@@ -111,6 +111,9 @@
                                 <ListBoxItem ToolTip="Configure application settings">
                                     <TextBlock Text="&#xE713;  Preferences" VerticalAlignment="Center" />
                                 </ListBoxItem>
+                                <ListBoxItem ToolTip="Configure sets of folders that are opened together">
+                                    <TextBlock Text="&#xE8B7;  Tab Sets" VerticalAlignment="Center" />
+                                </ListBoxItem>
                                 <ListBoxItem ToolTip="About the application and support options">
                                     <TextBlock Text="&#xE939;  About" VerticalAlignment="Center" />
                                 </ListBoxItem>
@@ -204,7 +207,10 @@
 
                             <!-- Preferences Tab -->
                             <TabItem Header="Preferences" Visibility="Collapsed">
-                                <StackPanel Margin="16, 8">
+                                <ScrollViewer Margin="16,8,4,4"
+                                              VerticalScrollBarVisibility="Auto"
+                                              Style="{StaticResource CustomScrollViewerStyle}">
+                                <StackPanel Margin="0,0,12,0">
                                     <GroupBox Header="Application Settings"
                                               Style="{StaticResource CustomGroupBoxStyle}">
                                         <StackPanel Margin="8">
@@ -227,12 +233,50 @@
                                                           ToolTipService.ShowOnDisabled="True"
                                                           ToolTip="Show the confirmation dialog. Disable this to always restore without asking" />
                                             </StackPanel>
+                                            <CheckBox x:Name="CbSeparateWindowPerDesktop" Content="Separate window for each virtual desktop"
+                                                      Style="{StaticResource CustomCheckBoxStyle}"
+                                                      ToolTip="Open new tabs only in a window on the current virtual desktop.&#x0a;If there is none, a new window is opened there" />
                                             <CheckBox x:Name="CbHideTrayIcon" Content="Hide tray icon"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
                                                       ToolTip="Hide the system tray icon" />
                                         </StackPanel>
                                     </GroupBox>
                                 </StackPanel>
+                                </ScrollViewer>
+                            </TabItem>
+
+                            <!-- Tab Sets Tab -->
+                            <TabItem Header="Tab Sets" Visibility="Collapsed">
+                                <Grid Margin="16,8">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <DockPanel Grid.Row="0">
+                                        <Button x:Name="BtnAddTabSetShortcut" DockPanel.Dock="Right" Content="ADD SHORTCUT"
+                                                Style="{StaticResource FlatButtonStyle}"
+                                                ToolTip="Create a shortcut that opens this set, then choose its hotkeys" />
+                                        <Button x:Name="BtnAddOpenTabs" DockPanel.Dock="Right" Content="ADD OPEN TABS"
+                                                Style="{StaticResource FlatButtonStyle}"
+                                                ToolTip="Add the folders of all currently open tabs to this set" />
+                                        <ComboBox x:Name="CbTabSets" DockPanel.Dock="Left" Width="160"
+                                                  Style="{StaticResource CustomComboBoxStyle}" ToolTip="Tab set to edit" />
+                                        <TextBox x:Name="TxtTabSetName" Style="{StaticResource CustomTextBoxStyle}"
+                                                 Tag="Name of the set" ToolTip="Name of the set (optional)" />
+                                    </DockPanel>
+
+                                    <TextBox x:Name="TxtTabSetFolders" Grid.Row="1" Style="{StaticResource CustomTextBoxStyle}"
+                                             Tag="One folder per line, e.g. C:\Projects or %USERPROFILE%\Downloads"
+                                             ToolTip="Folders that are opened as tabs, one per line"
+                                             AcceptsReturn="True" VerticalContentAlignment="Stretch"
+                                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
+
+                                    <CheckBox x:Name="CbStartTabSet" Grid.Row="2" Content="Open this set with File Explorer"
+                                              Style="{StaticResource CustomCheckBoxStyle}"
+                                              ToolTip="Open this set when the first File Explorer window opens (Win+E, taskbar).&#x0a;Not used when a particular folder is opened or previous windows are restored" />
+                                </Grid>
                             </TabItem>
 
                             <!-- About Tab -->

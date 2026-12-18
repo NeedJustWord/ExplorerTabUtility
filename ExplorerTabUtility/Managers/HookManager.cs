@@ -45,6 +45,7 @@ public sealed class HookManager
     public void StopKeyboardHook() => ChangeHookStatus(_keyboardHook, false);
     public void StartWindowHook() => ChangeHookStatus(_windowHook, true);
     public void StopWindowHook() => ChangeHookStatus(_windowHook, false);
+    public IReadOnlyList<string> GetOpenLocations() => _windowHook.GetOpenLocations();
     public void SetReuseTabs(bool value) => _windowHook.SetReuseTabs(value);
 
     private async void OnHotKeyProfileTriggered(HotKeyEventArgs e)
@@ -61,6 +62,10 @@ public sealed class HookManager
 
             case HotKeyAction.ReopenClosed:
                 await _windowHook.ReopenClosedTab(e.Profile.IsAsTab, e.ForegroundWindow);
+                break;
+
+            case HotKeyAction.OpenTabSet:
+                await _windowHook.OpenTabSet(e.Profile.TabSet, e.Profile.IsAsTab, e.ForegroundWindow, e.Profile.Delay);
                 break;
 
             case HotKeyAction.DetachTab:

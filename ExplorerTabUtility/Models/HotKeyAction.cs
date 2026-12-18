@@ -13,6 +13,8 @@ public enum HotKeyAction
     Duplicate,
     [Description("Reopen the last closed location.")]
     ReopenClosed,
+    [Description("Open all folders of a tab set.")]
+    OpenTabSet,
     [Description("Open tab search popup to find and switch between tabs.")]
     TabSearch,
     [Description("Navigate back.")]

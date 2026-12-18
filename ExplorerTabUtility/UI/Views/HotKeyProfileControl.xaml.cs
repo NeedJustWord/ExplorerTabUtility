@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Collections.Generic;
 using ExplorerTabUtility.Models;
 using ExplorerTabUtility.Helpers;
+using ExplorerTabUtility.Managers;
 using H.Hooks;
 
 namespace ExplorerTabUtility.UI.Views;
@@ -61,6 +62,7 @@ public partial class HotKeyProfileControl : UserControl
         CbAction.SelectedItem = _profile.Action;
 
         TxtPath.Text = _profile.Path ?? string.Empty;
+        UpdateTabSetComboBox();
         NDelay.Value = _profile.Delay;
         CbHandled.IsChecked = _profile.IsHandled;
         CbOpenAsTab.IsChecked = _profile.IsAsTab;
@@ -83,6 +85,9 @@ public partial class HotKeyProfileControl : UserControl
 
         // Additional controls
         TxtPath.TextChanged += TxtPath_TextChanged;
+        CbTabSet.SelectionChanged += (_, _) => { if (CbTabSet.SelectedIndex >= 0) _profile.TabSet = CbTabSet.SelectedIndex + 1; };
+        CbTabSet.DropDownOpened += (_, _) => UpdateTabSetComboBox();
+        IsVisibleChanged += (_, _) => UpdateTabSetComboBox(); // The sets may have been renamed
         NDelay.ValueChanged += NDelayValueChanged;
         CbHandled.Checked += CbHandled_CheckedChanged;
         CbHandled.Unchecked += CbHandled_CheckedChanged;
@@ -266,7 +271,22 @@ public partial class HotKeyProfileControl : UserControl
         NDelay.IsEnabled = isEnabled;
         CbHandled.IsEnabled = isEnabled;
         CbOpenAsTab.IsEnabled = isEnabled && _profile.Action is
-            HotKeyAction.Open or HotKeyAction.Duplicate or HotKeyAction.ReopenClosed;
+            HotKeyAction.Open or HotKeyAction.Duplicate or HotKeyAction.ReopenClosed or HotKeyAction.OpenTabSet;
+        UpdateTabSetVisibility();
+    }
+
+    private void UpdateTabSetVisibility()
+    {
+        var isTabSet = _profile.Action == HotKeyAction.OpenTabSet;
+        CbTabSet.Visibility = isTabSet ? Visibility.Visible : Visibility.Collapsed;
+        TxtPath.Visibility = isTabSet ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void UpdateTabSetComboBox()
+    {
+        var selected = _profile.TabSet;
+        CbTabSet.ItemsSource = SettingsManager.TabSets.Select((set, i) => set.GetTitle(i + 1)).ToArray();
+        CbTabSet.SelectedIndex = selected - 1;
     }
 
     private void UpdateAction()
@@ -282,6 +302,7 @@ public partial class HotKeyProfileControl : UserControl
                 break;
             case HotKeyAction.Duplicate:
             case HotKeyAction.ReopenClosed:
+            case HotKeyAction.OpenTabSet:
                 TxtPath.IsEnabled = false;
                 CbOpenAsTab.IsEnabled = CbEnabled.IsChecked ?? false;
                 break;
@@ -291,6 +312,8 @@ public partial class HotKeyProfileControl : UserControl
                 break;
         }
         
+        UpdateTabSetVisibility();
+
         // If the name is empty or is an exact match of an action, set it to the hotkey.
         var isExactMatch = Enum.GetNames(typeof(HotKeyAction)).Any(a => a == TxtName.Text);
         if (string.IsNullOrWhiteSpace(TxtName.Text) || isExactMatch)
@@ -304,6 +327,8 @@ public partial class HotKeyProfileControl : UserControl
             HotkeyScope.Global =>
             [
                 HotKeyAction.Open,
+                HotKeyAction.ReopenClosed,
+                HotKeyAction.OpenTabSet,
                 HotKeyAction.TabSearch,
                 HotKeyAction.ToggleWinHook,
                 HotKeyAction.ToggleReuseTabs,

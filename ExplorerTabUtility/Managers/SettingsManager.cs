@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Text.Json;
 using System.ComponentModel;
@@ -239,6 +240,40 @@ public static class SettingsManager
         }
     }
 
+    public static bool SeparateWindowPerDesktop
+    {
+        get => Settings.SeparateWindowPerDesktop;
+        set
+        {
+            Settings.SeparateWindowPerDesktop = value;
+            SaveSettings();
+        }
+    }
+
+    /// <summary>Always <see cref="TabSet.Count"/> sets, unused ones are empty. Assign the array to save changes.</summary>
+    public static TabSet[] TabSets
+    {
+        get => Enumerable.Range(0, TabSet.Count)
+            .Select(i => Settings.TabSets?.ElementAtOrDefault(i) ?? new TabSet())
+            .ToArray();
+        set
+        {
+            Settings.TabSets = value;
+            SaveSettings();
+        }
+    }
+
+    /// <summary>Number (1-10) of the set that is opened with File Explorer, 0 = none.</summary>
+    public static int StartTabSet
+    {
+        get => Settings.StartTabSet;
+        set
+        {
+            Settings.StartTabSet = value;
+            SaveSettings();
+        }
+    }
+
     public static WindowRecord[]? ClosedWindows
     {
         get => Settings.ClosedWindows;
@@ -298,5 +333,8 @@ internal class AppSettings
     public bool SaveClosedWindows { get; set; }
     public bool RestorePreviousWindows { get; set; }
     public bool AskBeforeRestore { get; set; } = true;
+    public bool SeparateWindowPerDesktop { get; set; }
+    public TabSet[]? TabSets { get; set; }
+    public int StartTabSet { get; set; }
     public WindowRecord[]? ClosedWindows { get; set; }
 }
