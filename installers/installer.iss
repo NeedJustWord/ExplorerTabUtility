@@ -12,7 +12,7 @@
 #define MyAppName "ExplorerTabUtility"
 #define MyAppExeName MyAppName + ".exe"
 #define MyAppRelativePath MyAppName + "\" + MyAppExeName
-#define MyAppURL "https://github.com/w4po/ExplorerTabUtility"
+#define MyAppURL "https://github.com/dmatrix68-boop/ExplorerTabUtility"
 #define DotNet10InstallerUrl "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe"
 #define DotNet10InstallerUrlX86 "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x86.exe"
 #define DotNet10InstallerUrlArm64 "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-arm64.exe"

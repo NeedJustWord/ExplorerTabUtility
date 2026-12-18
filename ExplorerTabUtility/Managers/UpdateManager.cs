@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -14,10 +15,24 @@ internal static class UpdateManager
     static UpdateManager()
     {
         AutoUpdater.FlattenRootFolder = true;
+        AutoUpdater.RunUpdateAsAdmin = !CanWriteToInstallationFolder(); // The app is restarted with the same rights
         AutoUpdater.Icon = Helper.GetIcon()!.ToBitmap();
         AutoUpdater.ChangelogViewerProvider = new MarkdownViewerProvider();
 
         AutoUpdater.ParseUpdateInfoEvent += ParseUpdateInfo;
+    }
+
+    private static bool CanWriteToInstallationFolder()
+    {
+        try
+        {
+            var testFile = Path.Combine(AppContext.BaseDirectory, Path.GetRandomFileName());
+            using (File.Create(testFile, 1, FileOptions.DeleteOnClose)) return true;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
     }
 
     public static void CheckForUpdates() => AutoUpdater.Start(Constants.UpdateUrl);

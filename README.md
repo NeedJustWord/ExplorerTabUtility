@@ -154,13 +154,10 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 
 ## 🚀 Getting Started
 
-1. Download the latest version from the [Releases](https://github.com/w4po/ExplorerTabUtility/releases) page or install it via `winget` or `choco`:
-    ```powershell
-    winget install w4po.ExplorerTabUtility --interactive
-    ```
-    ```powershell
-    choco install explorertabutility --version 2.5.0 --params "/interactive"
-    ```
+1. Download the latest version from the [Releases](https://github.com/dmatrix68-boop/ExplorerTabUtility/releases) page
+
+    > The packages in `winget` and `choco` are still version 2.5.0 of the original project by [w4po](https://github.com/w4po/ExplorerTabUtility).
+    > "Check for updates" offers the releases of this fork as of version 2.8.1.
 2. Run the application
 3. Look for the tray icon and you're ready to go!
 
