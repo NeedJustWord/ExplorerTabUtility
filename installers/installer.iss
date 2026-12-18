@@ -42,6 +42,8 @@ Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
 ShowLanguageDialog=no
+; Updates follow the language of Windows, too. Otherwise they would stay English: there was no other language before
+UsePreviousLanguage=no
 ArchitecturesInstallIn64BitMode=x64compatible arm64
 UninstallDisplayIcon={app}\{#MyAppRelativePath}
 UninstallDisplayName={#MyAppName}
