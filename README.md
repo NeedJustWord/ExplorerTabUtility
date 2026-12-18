@@ -383,37 +383,6 @@ Add-MpPreference -ExclusionPath "PATH_TO_UTILITY_FOLDER"
 
 Despite these Windows limitations, the utility implements the best possible solutions using available Windows APIs and COM interfaces.
 
-## 💝 Support the Project
-
-If you find Explorer Tab Utility helpful, consider supporting its development:
-
-<p align="center">
-  <a href="https://github.com/sponsors/w4po">
-    <img src="https://img.shields.io/badge/sponsor-30363D?style=for-the-badge&logo=GitHub-Sponsors&logoColor=#white" alt="GitHub Sponsors"/>
-  </a>
-  <a href="https://www.patreon.com/w4po">
-    <img src="https://img.shields.io/badge/Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon"/>
-  </a>
-  <a href="https://www.buymeacoffee.com/w4po">
-    <img src="https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee"/>
-  </a>
-  <a href="https://paypal.me/w4po77">
-    <img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal"/>
-  </a>
-</p>
-
-Your support helps maintain and improve the project! ❤️
-
-### Sponsors & Supporters
-
-Thank you to all the amazing people who support this project!
-
-<p align="center">
-  <a href="https://github.com/sponsors/w4po">
-    <img src="https://cdn.jsdelivr.net/gh/w4po/sponsors/sponsors.svg" alt="Sponsors" />
-  </a>
-</p>
-
 ## Contributing
 
 Contributions are welcome! Feel free to submit issues and pull requests.

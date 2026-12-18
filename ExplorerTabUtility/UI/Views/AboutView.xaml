@@ -3,17 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:converters="clr-namespace:ExplorerTabUtility.UI.Converters"
              xmlns:views="clr-namespace:ExplorerTabUtility.UI.Views"
-             xmlns:models="clr-namespace:ExplorerTabUtility.Models"
              mc:Ignorable="d"
-             d:DesignHeight="900" d:DesignWidth="800"
-             Loaded="AboutView_Loaded">
+             d:DesignHeight="900" d:DesignWidth="800">
 
     <UserControl.Resources>
-        <!-- Converters -->
-        <converters:Base64ImageConverter x:Key="Base64ImageConverter" />
-
         <!-- Easing Functions -->
         <CubicEase x:Key="EaseOutFunction" EasingMode="EaseOut" />
         <BackEase x:Key="EaseOutBack" EasingMode="EaseOut" Amplitude="0.5" />
@@ -26,16 +20,6 @@
             <DoubleAnimation
                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
                 From="1" To="1.05" Duration="0:0:0.3" AutoReverse="True" />
-        </Storyboard>
-
-        <Storyboard x:Key="SupporterFadeInAnimation">
-            <DoubleAnimation
-                Storyboard.TargetProperty="Opacity"
-                From="0" To="1" Duration="0:0:0.5" />
-            <DoubleAnimation
-                Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                From="20" To="0" Duration="0:0:0.5"
-                EasingFunction="{StaticResource EaseOutFunction}" />
         </Storyboard>
 
         <Storyboard x:Key="StarContinuousAnimation" RepeatBehavior="Forever">
@@ -56,7 +40,7 @@
                 RepeatBehavior="Forever" />
         </Storyboard>
 
-        <Storyboard x:Key="SupporterHoverAnimation">
+        <Storyboard x:Key="AvatarHoverAnimation">
             <DoubleAnimation
                 Storyboard.TargetProperty="(Border.RenderTransform).(ScaleTransform.ScaleX)"
                 To="1.05"
@@ -69,7 +53,7 @@
                 EasingFunction="{StaticResource EaseOutBack}" />
         </Storyboard>
 
-        <Storyboard x:Key="SupporterLeaveAnimation">
+        <Storyboard x:Key="AvatarLeaveAnimation">
             <DoubleAnimation
                 Storyboard.TargetProperty="(Border.RenderTransform).(ScaleTransform.ScaleX)"
                 To="1.0"
@@ -201,93 +185,7 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="20" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-        </Style>
-
-        <Style x:Key="SupportButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="56" />
-            <Setter Property="Margin" Value="0,6" />
-            <Setter Property="Background" Value="{StaticResource CardGradientBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8">
-                            <Grid>
-                                <ContentPresenter HorizontalAlignment="Left"
-                                                  VerticalAlignment="Center"
-                                                  Margin="16,0" />
-                                <TextBlock Text="→"
-                                           FontSize="18"
-                                           HorizontalAlignment="Right"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,16,0"
-                                           Foreground="{StaticResource TextSecondaryBrush}" />
-                            </Grid>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="1" ScaleY="1" />
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background">
-                        <Setter.Value>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#343B44" Offset="0.0" />
-                                <GradientStop Color="#414852" Offset="1.0" />
-                            </LinearGradientBrush>
-                        </Setter.Value>
-                    </Setter>
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
-                </Trigger>
-                <EventTrigger RoutedEvent="MouseEnter">
-                    <BeginStoryboard Storyboard="{StaticResource IconPulseAnimation}" />
-                </EventTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="SupporterItemStyle" TargetType="Border">
-            <Setter Property="MaxWidth" Value="100" />
-            <Setter Property="MaxHeight" Value="100" />
-            <Setter Property="Margin" Value="8" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <TranslateTransform Y="0" />
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <EventTrigger RoutedEvent="Loaded">
-                    <BeginStoryboard Storyboard="{StaticResource SupporterFadeInAnimation}" />
-                </EventTrigger>
-                <EventTrigger RoutedEvent="MouseEnter">
-                    <BeginStoryboard Storyboard="{StaticResource SupporterHoverAnimation}" />
-                </EventTrigger>
-                <EventTrigger RoutedEvent="MouseLeave">
-                    <BeginStoryboard Storyboard="{StaticResource SupporterLeaveAnimation}" />
-                </EventTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="SupporterAvatarStyle" TargetType="Border">
+        <Style x:Key="AvatarStyle" TargetType="Border">
             <Setter Property="Width" Value="64" />
             <Setter Property="Height" Value="64" />
             <Setter Property="CornerRadius" Value="32" />
@@ -303,39 +201,14 @@
             <Setter Property="Cursor" Value="Hand" />
             <Style.Triggers>
                 <EventTrigger RoutedEvent="MouseEnter">
-                    <BeginStoryboard Storyboard="{StaticResource SupporterHoverAnimation}" />
+                    <BeginStoryboard Storyboard="{StaticResource AvatarHoverAnimation}" />
                 </EventTrigger>
                 <EventTrigger RoutedEvent="MouseLeave">
-                    <BeginStoryboard Storyboard="{StaticResource SupporterLeaveAnimation}" />
+                    <BeginStoryboard Storyboard="{StaticResource AvatarLeaveAnimation}" />
                 </EventTrigger>
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="SupporterNameStyle" TargetType="TextBlock">
-            <Setter Property="TextAlignment" Value="Center" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="MaxWidth" Value="90" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Margin" Value="0,8,0,0" />
-            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
-            <Setter Property="ToolTipService.InitialShowDelay" Value="400" />
-            <Setter Property="ToolTipService.ShowDuration" Value="5000" />
-        </Style>
-
-        <Style x:Key="ColorfulEmojiStyle" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Segoe UI Emoji" />
-            <Setter Property="FontSize" Value="24" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,12,0" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="1" ScaleY="1" />
-                </Setter.Value>
-            </Setter>
-        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -460,76 +333,8 @@
 
                 <!-- Main Content -->
                 <Grid Grid.Row="1" Margin="24,24,24,40">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="24" /> <!-- Spacer -->
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <!-- Left Column: Support Options -->
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Text="Support the Project"
-                                   Style="{StaticResource SectionTitleStyle}" />
-
-                        <TextBlock Text="If you find this utility helpful, consider supporting its development through one of these options:"
-                                   TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   Height="42"
-                                   Margin="0,0,0,6" />
-
-                        <Button x:Name="BtnGitHubSponsors"
-                                Style="{StaticResource SupportButtonStyle}"
-                                Click="BtnGitHubSponsors_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="💖"
-                                           Style="{StaticResource ColorfulEmojiStyle}"
-                                           Foreground="#EA4AAA" />
-                                <TextBlock Text="GitHub Sponsors"
-                                           FontSize="16"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button x:Name="BtnPatreon"
-                                Style="{StaticResource SupportButtonStyle}"
-                                Click="BtnPatreon_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🏆"
-                                           Style="{StaticResource ColorfulEmojiStyle}"
-                                           Foreground="#F96854" />
-                                <TextBlock Text="Patreon"
-                                           FontSize="16"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button x:Name="BtnBuyMeACoffee"
-                                Style="{StaticResource SupportButtonStyle}"
-                                Click="BtnBuyMeACoffee_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="☕"
-                                           Style="{StaticResource ColorfulEmojiStyle}"
-                                           Foreground="#FFDD00" />
-                                <TextBlock Text="Buy Me A Coffee"
-                                           FontSize="16"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button x:Name="BtnPayPal"
-                                Style="{StaticResource SupportButtonStyle}"
-                                Click="BtnPayPal_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="💸"
-                                           Style="{StaticResource ColorfulEmojiStyle}"
-                                           Foreground="#00457C" />
-                                <TextBlock Text="PayPal"
-                                           FontSize="16"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Border Margin="0,24,0,0" CornerRadius="8"
+                    <StackPanel MaxWidth="420">
+                        <Border CornerRadius="8"
                                 Style="{StaticResource ProfileCardStyle}">
                             <StackPanel>
                                 <TextBlock Text="Developer"
@@ -546,7 +351,7 @@
 
                                     <!-- Developer Avatar -->
                                     <Border Margin="0,0,16,0"
-                                            Style="{StaticResource SupporterAvatarStyle}"
+                                            Style="{StaticResource AvatarStyle}"
                                             MouseLeftButtonUp="OpenDeveloperPage">
                                         <Border.Background>
                                             <ImageBrush ImageSource="https://avatars.githubusercontent.com/u/6666887?s=160" />
@@ -586,96 +391,6 @@
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <!-- Right Column: Supporters -->
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="Current Supporters"
-                                   Style="{StaticResource SectionTitleStyle}" />
-
-                        <TextBlock Text="Thank you to all the amazing people who support this project!"
-                                   TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   Height="42"
-                                   Margin="0,0,0,12" />
-
-                        <Border Style="{StaticResource ProfileCardStyle}"
-                                CornerRadius="8"
-                                Padding="12">
-                            <ScrollViewer MaxHeight="300"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled"
-                                          Style="{StaticResource CustomScrollViewerStyle}">
-                                <ItemsControl x:Name="SupportersItemsControl"
-                                              d:DataContext="{d:DesignInstance Type=models:SupporterInfo}">
-                                    <ItemsControl.Style>
-                                        <Style TargetType="ItemsControl">
-                                            <Style.Triggers>
-                                                <Trigger Property="HasItems" Value="False">
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate>
-                                                                <StackPanel HorizontalAlignment="Center"
-                                                                            VerticalAlignment="Center">
-                                                                    <TextBlock Text="🤝"
-                                                                               FontFamily="Segoe UI Emoji"
-                                                                               FontSize="32"
-                                                                               HorizontalAlignment="Center"
-                                                                               Foreground="{StaticResource PrimaryLightBrush}"
-                                                                               Margin="0,0,0,12">
-                                                                        <TextBlock.Effect>
-                                                                            <DropShadowEffect Color="{StaticResource PrimaryLightColor}"
-                                                                                              BlurRadius="15"
-                                                                                              ShadowDepth="0"
-                                                                                              Opacity="0.5" />
-                                                                        </TextBlock.Effect>
-                                                                    </TextBlock>
-                                                                    <TextBlock Text="Be the first to support this project!"
-                                                                               TextWrapping="Wrap"
-                                                                               FontSize="16"
-                                                                               FontWeight="Medium"
-                                                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                                                               HorizontalAlignment="Center" />
-                                                                    <TextBlock Text="Your support helps keep this project alive"
-                                                                               TextWrapping="Wrap"
-                                                                               Margin="0,8,0,0"
-                                                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                                                               Opacity="0.8"
-                                                                               HorizontalAlignment="Center" />
-                                                                </StackPanel>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ItemsControl.Style>
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type models:SupporterInfo}">
-                                            <Border Style="{StaticResource SupporterItemStyle}">
-                                                <StackPanel>
-                                                    <Border Style="{StaticResource SupporterAvatarStyle}"
-                                                            Tag="{Binding ProfileUrl}"
-                                                            MouseLeftButtonUp="OpenSupportPage">
-                                                        <Border.Background>
-                                                            <ImageBrush
-                                                                ImageSource="{Binding ImageUrl, Converter={StaticResource Base64ImageConverter}}" />
-                                                        </Border.Background>
-                                                    </Border>
-                                                    <TextBlock Text="{Binding Name}"
-                                                               Style="{StaticResource SupporterNameStyle}" />
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
                         </Border>
                     </StackPanel>
                 </Grid>
