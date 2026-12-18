@@ -53,7 +53,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 <details>
 <summary>♻️ Reopen Closed Tabs</summary>
 
-- Reopen previously closed tabs/windows
+- Reopen previously closed tabs/windows: a window that was closed as a whole comes back with all of its tabs, tabs closed one by one come back one by one
 - Choose whether to reopen as a tab or new window (toggle `Tab` option)
 - Restores the exact location and selected items
 - History is saved across application restarts (enable "Save closed history" in settings)
@@ -65,9 +65,10 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 <details>
 <summary>🔄 Restore Previous Windows</summary>
 
-- Automatically restore previously opened windows if File-Explorer restart/crash or system reboot
+- Restore previously opened windows after a File-Explorer restart/crash or system reboot
+- Also works after closing the last window: if it had several tabs, opening File Explorer again offers to restore them
 - Configurable via "Restore previous windows" setting
-- Confirmation dialog allows you to choose whether to restore windows on first launch
+- Confirmation dialog allows you to choose whether to restore them
 
 ![Restore Previous Windows](https://cdn.jsdelivr.net/gh/w4po/ExplorerTabUtility@master/Assets/RestorePrevious.png)
 </details>
@@ -192,7 +193,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 - **Auto update**: Automatically check for updates on startup to ensure you're always using the latest version
 - **I have theme issues**: Use an alternative window hiding method that preserves your custom File Explorer theme. Enable this if you experience theme-related issues
 - **Save closed history**: Save recently closed windows for reopening later (ReopenClosed, Tab Search)
-- **Restore previous windows**: Restore previously opened windows after restart or crash
+- **Restore previous windows**: Offer to restore previously opened windows after a restart or crash, or after closing the last window with several tabs
 - **Hide tray icon**: Hide the system tray icon for a cleaner taskbar experience.
   * You must first configure a hotkey with the `ToggleVisibility` action before enabling this option
 
@@ -217,7 +218,7 @@ Each profile contains the following settings:
    - Action Type:
      - `Open`: Open a specific location
      - `Duplicate`: Duplicate the current tab
-     - `ReopenClosed`: Reopen the last closed location
+     - `ReopenClosed`: Reopen the last closed tab, or the last closed window with all of its tabs
      - `TabSearch`: Open the tab search/switcher popup
      - `NavigateBack`: Navigate back in the current tab
      - `NavigateForward`: Navigate forward in the current tab
