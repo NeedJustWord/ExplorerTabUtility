@@ -852,6 +852,26 @@ public class ExplorerWatcher : IHook
         }
     }
 
+    private static async Task<MessageBoxResult> AskToRestore()
+    {
+        // Must not block the STA thread: it resolves the tab handles of windows opened in the meantime.
+        // Await the Task, not the DispatcherOperation: ConfigureAwait.Fody breaks the latter in
+        // Release builds (NullReferenceException after the dialog was answered).
+        var (result, dontAskAgain) = await Application.Current.Dispatcher.InvokeAsync(() => CustomMessageBox.ShowWithCheckBox(
+            "Do you want to restore previously opened windows?",
+            "Explorer Tab Utility",
+            "Don't ask again (can be changed in Preferences)",
+            "Yes: always restore without asking\nNo: turn off \"Restore previous windows\"",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question)).Task;
+
+        // Remember the answer. Closing the dialog without an answer (Alt+F4) changes nothing.
+        if (dontAskAgain && result == MessageBoxResult.Yes) SettingsManager.AskBeforeRestore = false;
+        if (dontAskAgain && result == MessageBoxResult.No) SettingsManager.RestorePreviousWindows = false;
+
+        return result;
+    }
+
     private async Task RestorePreviousWindows()
     {
         lock (_closedWindowsLock)
@@ -860,14 +880,7 @@ public class ExplorerWatcher : IHook
         if (Interlocked.Exchange(ref _restorePromptActive, 1) != 0) return;
         try
         {
-            // Must not block the STA thread: it resolves the tab handles of windows opened in the meantime.
-            // Await the Task, not the DispatcherOperation: ConfigureAwait.Fody breaks the latter in
-            // Release builds (NullReferenceException after the dialog was answered).
-            var result = await Application.Current.Dispatcher.InvokeAsync(() => CustomMessageBox.Show(
-                "Do you want to restore previously opened windows?",
-                "Explorer Tab Utility",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question)).Task;
+            var result = SettingsManager.AskBeforeRestore ? await AskToRestore() : MessageBoxResult.Yes;
 
             List<WindowRecord> records;
             lock (_closedWindowsLock)

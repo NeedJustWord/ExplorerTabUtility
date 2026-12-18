@@ -69,6 +69,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 - Also works after closing the last window: if it had several tabs, opening File Explorer again offers to restore them
 - Configurable via "Restore previous windows" setting
 - Confirmation dialog allows you to choose whether to restore them
+- "Don't ask again" in the dialog remembers the answer: *Yes* always restores without asking, *No* turns the feature off. Both can be changed again in the Preferences
 
 ![Restore Previous Windows](https://cdn.jsdelivr.net/gh/w4po/ExplorerTabUtility@master/Assets/RestorePrevious.png)
 </details>
@@ -194,6 +195,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 - **I have theme issues**: Use an alternative window hiding method that preserves your custom File Explorer theme. Enable this if you experience theme-related issues
 - **Save closed history**: Save recently closed windows for reopening later (ReopenClosed, Tab Search)
 - **Restore previous windows**: Offer to restore previously opened windows after a restart or crash, or after closing the last window with several tabs
+- **Ask before restoring**: Show the confirmation dialog before restoring. Disable it to always restore without asking; enable it to undo "Don't ask again"
 - **Hide tray icon**: Hide the system tray icon for a cleaner taskbar experience.
   * You must first configure a hotkey with the `ToggleVisibility` action before enabling this option
 

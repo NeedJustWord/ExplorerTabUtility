@@ -224,6 +224,18 @@ public static class SettingsManager
         {
             Settings.RestorePreviousWindows = value;
             SaveSettings();
+            NotifyStaticPropertyChanged();
+        }
+    }
+
+    public static bool AskBeforeRestore
+    {
+        get => Settings.AskBeforeRestore;
+        set
+        {
+            Settings.AskBeforeRestore = value;
+            SaveSettings();
+            NotifyStaticPropertyChanged();
         }
     }
 
@@ -285,5 +297,6 @@ internal class AppSettings
     public string HotKeyProfiles { get; set; } = Constants.DefaultHotKeyProfiles;
     public bool SaveClosedWindows { get; set; }
     public bool RestorePreviousWindows { get; set; }
+    public bool AskBeforeRestore { get; set; } = true;
     public WindowRecord[]? ClosedWindows { get; set; }
 }

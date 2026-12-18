@@ -97,6 +97,10 @@
 
             <!-- Content Area -->
             <Grid Grid.Row="1" Margin="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -120,6 +124,14 @@
                            MaxWidth="400"
                            TextAlignment="Left"
                            VerticalAlignment="Center" />
+
+                <!-- Optional check box, e.g. "Don't ask again" -->
+                <CheckBox Grid.Row="1"
+                          Grid.Column="1"
+                          x:Name="OptionCheckBox"
+                          Style="{StaticResource CustomCheckBoxStyle}"
+                          Margin="0,12,0,0"
+                          Visibility="Collapsed" />
             </Grid>
 
             <!-- Button Area -->

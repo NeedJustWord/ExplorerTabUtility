@@ -52,6 +52,24 @@ public partial class CustomMessageBox : Window
         MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None,
         MessageBoxResult defaultButton = MessageBoxResult.None)
     {
+        return ShowCore(owner, message, title, buttons, icon, defaultButton, null, null).Result;
+    }
+
+    /// <summary>
+    /// Shows a message box with an additional check box, e.g. "Don't ask again"
+    /// </summary>
+    /// <returns>The result of the message box and whether the check box was checked</returns>
+    public static (MessageBoxResult Result, bool IsChecked) ShowWithCheckBox(string message, string title,
+        string checkBoxText, string? checkBoxToolTip = null,
+        MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None)
+    {
+        return ShowCore(null, message, title, buttons, icon, MessageBoxResult.None, checkBoxText, checkBoxToolTip);
+    }
+
+    private static (MessageBoxResult Result, bool IsChecked) ShowCore(Window? owner, string message, string title,
+        MessageBoxButton buttons, MessageBoxImage icon, MessageBoxResult defaultButton,
+        string? checkBoxText, string? checkBoxToolTip)
+    {
         var messageBox = new CustomMessageBox
         {
             Title = string.IsNullOrEmpty(title) ? Constants.AppName : title,
@@ -65,8 +83,16 @@ public partial class CustomMessageBox : Window
 
         messageBox.SetIcon(icon);
         messageBox.AddButtons(buttons, defaultButton);
+
+        if (checkBoxText != null)
+        {
+            messageBox.OptionCheckBox.Content = checkBoxText;
+            messageBox.OptionCheckBox.ToolTip = checkBoxToolTip;
+            messageBox.OptionCheckBox.Visibility = Visibility.Visible;
+        }
+
         messageBox.ShowDialog();
-        return messageBox._result;
+        return (messageBox._result, messageBox.OptionCheckBox.IsChecked == true);
     }
 
     private void SetIcon(MessageBoxImage icon)

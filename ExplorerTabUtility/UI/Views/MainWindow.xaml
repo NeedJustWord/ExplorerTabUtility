@@ -217,9 +217,16 @@
                                             <CheckBox x:Name="CbSaveClosedHistory" Content="Save closed history"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
                                                       ToolTip="Save closed windows history so you can reopen them later (ReopenClosed, Tab search)" />
-                                            <CheckBox x:Name="CbRestorePreviousWindows" Content="Restore previous windows"
-                                                      Style="{StaticResource CustomCheckBoxStyle}"
-                                                      ToolTip="Restore previously opened windows after restart or crash" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <CheckBox x:Name="CbRestorePreviousWindows" Content="Restore previous windows"
+                                                          Style="{StaticResource CustomCheckBoxStyle}"
+                                                          ToolTip="Restore previously opened windows after a restart or crash,&#x0a;or after closing the last window with several tabs" />
+                                                <CheckBox x:Name="CbAskBeforeRestore" Content="Ask before restoring" Margin="32,8,0,8"
+                                                          Style="{StaticResource CustomCheckBoxStyle}"
+                                                          IsEnabled="{Binding IsChecked, ElementName=CbRestorePreviousWindows}"
+                                                          ToolTipService.ShowOnDisabled="True"
+                                                          ToolTip="Show the confirmation dialog. Disable this to always restore without asking" />
+                                            </StackPanel>
                                             <CheckBox x:Name="CbHideTrayIcon" Content="Hide tray icon"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
                                                       ToolTip="Hide the system tray icon" />

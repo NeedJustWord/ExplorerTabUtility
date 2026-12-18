@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         CbAutoSaveProfiles.IsChecked = SettingsManager.SaveProfilesOnExit;
         CbSaveClosedHistory.IsChecked = SettingsManager.SaveClosedHistory;
         CbRestorePreviousWindows.IsChecked = SettingsManager.RestorePreviousWindows;
+        CbAskBeforeRestore.IsChecked = SettingsManager.AskBeforeRestore;
         UpdateTrayIconVisibility(false);
 
         if (SettingsManager.AutoUpdate)
@@ -69,6 +70,9 @@ public partial class MainWindow : Window
         CbSaveClosedHistory.Unchecked += CbSaveClosedHistory_CheckedChanged;
         CbRestorePreviousWindows.Checked += CbRestorePreviousWindows_CheckedChanged;
         CbRestorePreviousWindows.Unchecked += CbRestorePreviousWindows_CheckedChanged;
+        CbAskBeforeRestore.Checked += CbAskBeforeRestore_CheckedChanged;
+        CbAskBeforeRestore.Unchecked += CbAskBeforeRestore_CheckedChanged;
+        SettingsManager.StaticPropertyChanged += OnSettingChanged;
         CbAutoUpdate.Checked += CbAutoUpdate_CheckedChanged;
         CbAutoUpdate.Unchecked += CbAutoUpdate_CheckedChanged;
         CbThemeIssue.Checked += CbThemeIssue_CheckedChanged;
@@ -183,6 +187,24 @@ public partial class MainWindow : Window
     private void CbRestorePreviousWindows_CheckedChanged(object? _, RoutedEventArgs __)
     {
         SettingsManager.RestorePreviousWindows = CbRestorePreviousWindows.IsChecked ?? false;
+    }
+
+    private void CbAskBeforeRestore_CheckedChanged(object? _, RoutedEventArgs __)
+    {
+        SettingsManager.AskBeforeRestore = CbAskBeforeRestore.IsChecked ?? true;
+    }
+
+    // "Don't ask again" in the restore dialog changes these settings too, keep the check boxes in step
+    private void OnSettingChanged(object? _, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(SettingsManager.RestorePreviousWindows) or nameof(SettingsManager.AskBeforeRestore)))
+            return;
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            CbRestorePreviousWindows.IsChecked = SettingsManager.RestorePreviousWindows;
+            CbAskBeforeRestore.IsChecked = SettingsManager.AskBeforeRestore;
+        });
     }
 
     private void CbHideTrayIcon_CheckedChanged(object? _, RoutedEventArgs __) => UpdateTrayIconVisibility(true);
