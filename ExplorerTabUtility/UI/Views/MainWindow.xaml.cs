@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         CbRestorePreviousWindows.IsChecked = SettingsManager.RestorePreviousWindows;
         CbAskBeforeRestore.IsChecked = SettingsManager.AskBeforeRestore;
         CbSeparateWindowPerDesktop.IsChecked = SettingsManager.SeparateWindowPerDesktop;
+        CbOpenTabNextToCurrent.IsChecked = SettingsManager.OpenTabNextToCurrent;
         UpdateTabSetList(0);
         UpdateTrayIconVisibility(false);
 
@@ -77,6 +78,8 @@ public partial class MainWindow : Window
         CbAskBeforeRestore.Unchecked += CbAskBeforeRestore_CheckedChanged;
         CbSeparateWindowPerDesktop.Checked += CbSeparateWindowPerDesktop_CheckedChanged;
         CbSeparateWindowPerDesktop.Unchecked += CbSeparateWindowPerDesktop_CheckedChanged;
+        CbOpenTabNextToCurrent.Checked += CbOpenTabNextToCurrent_CheckedChanged;
+        CbOpenTabNextToCurrent.Unchecked += CbOpenTabNextToCurrent_CheckedChanged;
         CbTabSets.SelectionChanged += CbTabSets_SelectionChanged;
         TxtTabSetName.LostKeyboardFocus += (_, _) => SaveTabSet();
         TxtTabSetFolders.LostKeyboardFocus += (_, _) => SaveTabSet();
@@ -209,6 +212,11 @@ public partial class MainWindow : Window
     private void CbSeparateWindowPerDesktop_CheckedChanged(object? _, RoutedEventArgs __)
     {
         SettingsManager.SeparateWindowPerDesktop = CbSeparateWindowPerDesktop.IsChecked ?? false;
+    }
+
+    private void CbOpenTabNextToCurrent_CheckedChanged(object? _, RoutedEventArgs __)
+    {
+        SettingsManager.OpenTabNextToCurrent = CbOpenTabNextToCurrent.IsChecked ?? false;
     }
 
     private void UpdateTabSetList(int selectedIndex)

@@ -240,6 +240,16 @@ public static class SettingsManager
         }
     }
 
+    public static bool OpenTabNextToCurrent
+    {
+        get => Settings.OpenTabNextToCurrent;
+        set
+        {
+            Settings.OpenTabNextToCurrent = value;
+            SaveSettings();
+        }
+    }
+
     public static bool SeparateWindowPerDesktop
     {
         get => Settings.SeparateWindowPerDesktop;
@@ -334,6 +344,7 @@ internal class AppSettings
     public bool RestorePreviousWindows { get; set; }
     public bool AskBeforeRestore { get; set; } = true;
     public bool SeparateWindowPerDesktop { get; set; }
+    public bool OpenTabNextToCurrent { get; set; }
     public TabSet[]? TabSets { get; set; }
     public int StartTabSet { get; set; }
     public WindowRecord[]? ClosedWindows { get; set; }

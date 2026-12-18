@@ -236,6 +236,9 @@
                                             <CheckBox x:Name="CbSeparateWindowPerDesktop" Content="Separate window for each virtual desktop"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
                                                       ToolTip="Open new tabs only in a window on the current virtual desktop.&#x0a;If there is none, a new window is opened there" />
+                                            <CheckBox x:Name="CbOpenTabNextToCurrent" Content="Open new tabs next to the current tab"
+                                                      Style="{StaticResource CustomCheckBoxStyle}"
+                                                      ToolTip="Otherwise new tabs are opened at the end.&#x0a;Uses &quot;Duplicate tab&quot; of File Explorer, its menu is briefly visible" />
                                             <CheckBox x:Name="CbHideTrayIcon" Content="Hide tray icon"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
                                                       ToolTip="Hide the system tray icon" />

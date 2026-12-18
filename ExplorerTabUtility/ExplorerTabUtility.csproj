@@ -6,7 +6,7 @@
         <Nullable>enable</Nullable>
         <UseWPF>True</UseWPF>
         <ApplicationIcon>Icon.ico</ApplicationIcon>
-        <Version>2.7.0</Version>
+        <Version>2.8.0</Version>
         <LangVersion>latest</LangVersion>
         <Title>Explorer Tab Utility</Title>
         <Authors>w4po</Authors>
@@ -38,6 +38,15 @@
             <VersionMinor>1</VersionMinor>
             <VersionMajor>1</VersionMajor>
             <Guid>eab22ac0-30c1-11cf-a7eb-0000c05bae0b</Guid>
+            <Lcid>0</Lcid>
+            <Isolated>false</Isolated>
+            <EmbedInteropTypes>true</EmbedInteropTypes>
+        </COMReference>
+        <COMReference Include="UIAutomationClient">
+            <WrapperTool>tlbimp</WrapperTool>
+            <VersionMinor>0</VersionMinor>
+            <VersionMajor>1</VersionMajor>
+            <Guid>944de083-8fb8-45cf-bcb7-c477acb2f897</Guid>
             <Lcid>0</Lcid>
             <Isolated>false</Isolated>
             <EmbedInteropTypes>true</EmbedInteropTypes>

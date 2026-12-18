@@ -197,6 +197,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 - **Restore previous windows**: Offer to restore previously opened windows after a restart or crash, or after closing the last window with several tabs
 - **Ask before restoring**: Show the confirmation dialog before restoring. Disable it to always restore without asking; enable it to undo "Don't ask again"
 - **Separate window for each virtual desktop**: Open new tabs only in a window on the current virtual desktop. If there is none, a new window is opened there. Each desktop keeps its own target window (`SetTargetWindow`)
+- **Open new tabs next to the current tab**: Otherwise they are opened at the end. Uses "Duplicate tab" of File Explorer, so its menu is briefly visible. Tabs opened with Explorer's own "+" button are not affected
 - **Hide tray icon**: Hide the system tray icon for a cleaner taskbar experience.
   * You must first configure a hotkey with the `ToggleVisibility` action before enabling this option
 

@@ -1171,8 +1171,9 @@ public class ExplorerWatcher : IHook
             // Store the current tabs
             var currentTabs = Helper.GetAllExplorerTabs(mainWindowHWnd).ToArray();
 
-            // Request to open a new tab
-            await RequestToOpenNewTab(mainWindowHWnd, lockToOpenWindows: false);
+            // Request to open a new tab, at the end unless it is wanted and possible next to the active one
+            if (!SettingsManager.OpenTabNextToCurrent || !await TabDuplicator.TryDuplicateActiveTabAsync(mainWindowHWnd))
+                await RequestToOpenNewTab(mainWindowHWnd, lockToOpenWindows: false);
 
             // Wait for the new tab
             var newTabHandle = await Helper.ListenForNewExplorerTabAsync(mainWindowHWnd, currentTabs, 5_000);

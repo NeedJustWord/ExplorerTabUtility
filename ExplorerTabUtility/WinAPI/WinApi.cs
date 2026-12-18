@@ -17,6 +17,8 @@ public static class WinApi
     public const int EVENT_SYSTEM_FOREGROUND = 0x0003;
 
     public const int WM_COMMAND = 0x111; // Send a command
+    public const int WM_KEYDOWN = 0x100; // Key pressed
+    public const int WM_KEYUP = 0x101; // Key released
 
     public const int SW_SHOWNOACTIVATE = 4; // Show window but not activated
 
@@ -124,6 +126,9 @@ public static class WinApi
 
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
     public static extern int PathCreateFromUrl(string url, StringBuilder path, ref uint length, uint flags);
+
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+    public static extern int SHLoadIndirectString(string source, StringBuilder output, int outputLength, nint reserved);
 
     [DllImport("oleacc.dll")]
     public static extern nint AccessibleObjectFromPoint(Point pt, [Out, MarshalAs(UnmanagedType.Interface)] out IAccessible accObj, [Out] out object ChildID);
