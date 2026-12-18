@@ -33,6 +33,7 @@ public partial class AboutView : UserControl
     }
 
     private void OpenDeveloperPage(object _, RoutedEventArgs __) => OpenUrl("https://github.com/w4po");
+    private void OpenForkDeveloperPage(object _, RoutedEventArgs __) => OpenUrl("https://github.com/dmatrix68-boop");
     private void OpenProjectPage(object _, RoutedEventArgs __) => OpenUrl(Constants.ProjectUrl);
 
     private static void OpenUrl(string url)

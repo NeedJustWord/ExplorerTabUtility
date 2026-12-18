@@ -124,7 +124,8 @@
 
   "About.Slogan": "Mehr Komfort im Windows-Datei-Explorer",
   "About.Star": "Stern auf GitHub vergeben",
-  "About.Developer": "Entwickler",
+  "About.Developer": "Ursprünglicher Entwickler",
+  "About.ForkDeveloper": "Weiterentwicklung seit v2.5.1",
 
   "Tray.ToolTip": "Explorer Tab Utility: Neue Fenster als Tabs öffnen.",
   "Tray.KeyboardHook": "Tastenkürzel",

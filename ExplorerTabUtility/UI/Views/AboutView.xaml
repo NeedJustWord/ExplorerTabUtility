@@ -222,7 +222,7 @@
                 <!-- Header Section with App Logo and Title -->
                 <Border Grid.Row="0"
                         Background="{DynamicResource CardGradientBrush}"
-                        Padding="24,20">
+                        Padding="24,12">
                     <StackPanel HorizontalAlignment="Center">
                         <Border Width="90"
                                 Height="90"
@@ -332,8 +332,9 @@
                 </Border>
 
                 <!-- Main Content -->
-                <Grid Grid.Row="1" Margin="24,24,24,40">
+                <Grid Grid.Row="1" Margin="24,16,24,8">
                     <StackPanel MaxWidth="420">
+                        <!-- Original project -->
                         <Border CornerRadius="8"
                                 Style="{StaticResource ProfileCardStyle}">
                             <StackPanel>
@@ -386,6 +387,67 @@
                                                        Cursor="Hand"
                                                        TextDecorations="Underline"
                                                        MouseLeftButtonUp="OpenDeveloperPage"
+                                                       Foreground="{DynamicResource AccentBrush}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- This fork -->
+                        <Border CornerRadius="8"
+                                Margin="0,8,0,0"
+                                Style="{StaticResource ProfileCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource About.ForkDeveloper}"
+                                           FontWeight="SemiBold"
+                                           FontSize="18"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="0,0,0,16" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Fork Developer Avatar -->
+                                    <Border Margin="0,0,16,0"
+                                            Style="{StaticResource AvatarStyle}"
+                                            MouseLeftButtonUp="OpenForkDeveloperPage">
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="https://avatars.githubusercontent.com/u/238294433?s=160" />
+                                        </Border.Background>
+                                    </Border>
+
+                                    <!-- Fork Developer Info -->
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Dirk Mueller"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="16"
+                                                   Cursor="Hand"
+                                                   MouseLeftButtonUp="OpenForkDeveloperPage"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="#9575CD"
+                                                                  BlurRadius="4"
+                                                                  ShadowDepth="0"
+                                                                  Opacity="0.5" />
+                                            </TextBlock.Effect>
+                                            <TextBlock.RenderTransform>
+                                                <TranslateTransform />
+                                            </TextBlock.RenderTransform>
+                                            <TextBlock.Triggers>
+                                                <EventTrigger RoutedEvent="Loaded">
+                                                    <BeginStoryboard Storyboard="{StaticResource DeveloperNameAnimation}" />
+                                                </EventTrigger>
+                                            </TextBlock.Triggers>
+                                        </TextBlock>
+                                        <TextBlock Margin="0,4,0,0">
+                                            <TextBlock Text="github.com/dmatrix68-boop"
+                                                       Cursor="Hand"
+                                                       TextDecorations="Underline"
+                                                       MouseLeftButtonUp="OpenForkDeveloperPage"
                                                        Foreground="{DynamicResource AccentBrush}" />
                                         </TextBlock>
                                     </StackPanel>

@@ -124,7 +124,8 @@
 
   "About.Slogan": "Enhance your Windows File Explorer experience",
   "About.Star": "Star on GitHub",
-  "About.Developer": "Developer",
+  "About.Developer": "Original developer",
+  "About.ForkDeveloper": "Further development since v2.5.1",
 
   "Tray.ToolTip": "Explorer Tab Utility: Force new windows to tabs.",
   "Tray.KeyboardHook": "Keyboard Hook",
