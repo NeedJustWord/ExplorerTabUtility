@@ -115,6 +115,7 @@ var
   DotNet10Detected: Boolean;
   UseDotNet10: Boolean;
   DownloadPage: TDownloadWizardPage;
+  VersionPage: TInputOptionWizardPage;
   
 // Custom uninstall procedure to remove startup registry entries
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -131,18 +132,6 @@ end;
 // Runtime and architecture detection functions
 //------------------------------------------------------------------------------
 
-// Check if .NET 10 Desktop Runtime is installed
-function IsDotNet10Installed: Boolean;
-var
-  ResultCode: Integer;
-begin
-  // Check if dotnet command is available and if .NET 10 Desktop Runtime is installed
-  if Exec('cmd.exe', '/c dotnet --list-runtimes | find "Microsoft.WindowsDesktop.App {#DotNet10Version}"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-    Result := (ResultCode = 0)
-  else
-    Result := False;
-end;
-
 // Architecture detection functions
 function IsX86: Boolean;
 begin
@@ -157,6 +146,40 @@ end;
 function IsArm64: Boolean;
 begin
   Result := IsWin64 and (ProcessorArchitecture = paARM64);
+end;
+
+// Check if the .NET 10 Desktop Runtime is installed. Looks where the app itself will look for it. Running
+// "dotnet --list-runtimes | find" is not reliable: other tools also bring a find.exe or their own dotnet.
+function IsDotNet10Installed: Boolean;
+var
+  Arch, Folder: String;
+  FindRec: TFindRec;
+begin
+  Result := False;
+  if IsX86 then
+    Arch := 'x86'
+  else if IsArm64 then
+    Arch := 'arm64'
+  else
+    Arch := 'x64';
+
+  if not RegQueryStringValue(HKLM32, 'SOFTWARE\dotnet\Setup\InstalledVersions\' + Arch, 'InstallLocation', Folder) or (Folder = '') then
+    Folder := ExpandConstant('{commonpf}\dotnet');
+
+  if FindFirst(AddBackslash(Folder) + 'shared\Microsoft.WindowsDesktop.App\{#DotNet10Version}.*', FindRec) then
+  begin
+    try
+      repeat
+        // An empty folder may be left over after uninstalling
+        if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and
+           FileExists(AddBackslash(Folder) + 'shared\Microsoft.WindowsDesktop.App\' + FindRec.Name + '\PresentationFramework.dll') then
+          Result := True;
+      until Result or not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+  Log(Format('.NET 10 Desktop Runtime (%s) in %s: %d', [Arch, Folder, Ord(Result)]));
 end;
 
 // Get architecture description string
@@ -376,7 +399,10 @@ var
   ErrorMessage: String;
 begin
   Result := True;
-  
+
+  if CurPageID = VersionPage.ID then
+    UseDotNet10 := VersionPage.SelectedValueIndex = 0;
+
   if (CurPageID = wpReady) and NeedsDotNet10Installation then
   begin
     try
@@ -413,36 +439,57 @@ begin
   // Check if .NET 10 Desktop Runtime is installed
   DotNet10Detected := IsDotNet10Installed;
   
-  // Default to using .NET 10 (will be installed if not detected)
-  // In silent mode, default to .NET Framework 4.8.1 if .NET 10 is not installed
+  // Let the user choose the version. Preselected is the one that was installed before, otherwise .NET 10.
+  VersionPage := CreateInputOptionPage(wpSelectDir, 'Select Version',
+    'Which version of {#MyAppName} should be installed?',
+    'Both versions have the same features.', True, False);
+  VersionPage.CheckListBox.MinItemHeight := ScaleY(44); // two lines and some space, before adding the options
+  if DotNet10Detected then
+    VersionPage.Add('Lite version for .NET 10 (recommended)' + #13#10 + 'Uses the .NET 10 Desktop Runtime that is already installed on this computer.')
+  else
+    VersionPage.Add('Lite version for .NET 10 (recommended)' + #13#10 + 'The .NET 10 Desktop Runtime is not installed yet. Setup will download and install it.');
+  VersionPage.Add('Version for .NET Framework 4.8.1' + #13#10 + 'Nothing else is needed, .NET Framework 4.8.1 is part of Windows 11.');
+
+  UseDotNet10 := GetPreviousData('Runtime', 'net10') <> 'netfw';
+
+  // In silent mode nothing is downloaded: use .NET Framework 4.8.1 if .NET 10 is not installed
   if WizardSilent and not DotNet10Detected then
   begin
     UseDotNet10 := False;
     Log('Silent mode: .NET 10 not detected, defaulting to .NET Framework 4.8.1');
-  end
-  else
-  begin
-    UseDotNet10 := True;
   end;
-  
+
+  if UseDotNet10 then
+    VersionPage.SelectedValueIndex := 0
+  else
+    VersionPage.SelectedValueIndex := 1;
+
   // Create the download page for .NET 10 installer
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), 
     SetupMessage(msgPreparingDesc), @OnDownloadProgress);
   
-  // If .NET 10 is not detected and not in silent mode, inform the user that it will be installed
-  if not DotNet10Detected and not WizardSilent then
-  begin
-    if MsgBox('.NET 10 Desktop Runtime is required but not installed.' + #13#10 + 
-             'Would you like to download and install it now?' + #13#10 + #13#10 +
-             'Yes: Install .NET 10 (Recommended)' + #13#10 +
-             'No: Use .NET Framework 4.8.1 instead',
-             mbConfirmation, MB_YESNO) = IDYES then
-    begin
-      UseDotNet10 := True;
-    end
-    else
-    begin
-      UseDotNet10 := False;
-    end;
-  end;
+end;
+
+// Remember the version for the next update
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  if UseDotNet10 then
+    SetPreviousData(PreviousDataKey, 'Runtime', 'net10')
+  else
+    SetPreviousData(PreviousDataKey, 'Runtime', 'netfw');
+end;
+
+// Show the version on the "Ready to Install" page
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
+  MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+begin
+  Result := MemoDirInfo + NewLine + NewLine + 'Version:' + NewLine + Space;
+  if not UseDotNet10 then
+    Result := Result + '.NET Framework 4.8.1'
+  else if DotNet10Detected then
+    Result := Result + 'Lite version for .NET 10'
+  else
+    Result := Result + 'Lite version for .NET 10, including download of the .NET 10 Desktop Runtime';
+  if MemoGroupInfo <> '' then Result := Result + NewLine + NewLine + MemoGroupInfo;
+  if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;
