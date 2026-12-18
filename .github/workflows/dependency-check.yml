@@ -1,0 +1,56 @@
+name: dependency-check
+
+# Prüft monatlich die verwendeten NuGet-Pakete, GitHub-Actions und beobachteten Repos auf neue Versionen und
+# Schwachstellen. Meldet das Ergebnis in einem Issue, das bei jedem Lauf aktualisiert und geschlossen wird, sobald
+# alles aktuell ist. Sind Issues im Repo abgeschaltet, schlägt der Lauf stattdessen fehl (GitHub schickt dann eine Mail).
+on:
+  schedule:
+    - cron: '17 6 1 * *' # am 1. jedes Monats, 6:17 Uhr UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: dependency-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EnableWindowsTargeting: true # WPF-Projekt, hier wird nur "restore" gebraucht
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check dependencies
+        id: check
+        shell: pwsh
+        run: |
+          ./.github/scripts/check-dependencies.ps1 -Report report.md
+          Get-Content report.md >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Report
+        shell: pwsh
+        env:
+          FOUND: ${{ steps.check.outputs.found }}
+          TITLE: Neue Versionen verwendeter Pakete
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((gh api "repos/$env:GITHUB_REPOSITORY" --jq .has_issues) -ne 'true') {
+            if ($env:FOUND -eq 'true') { throw 'Es gibt neue Versionen, siehe Zusammenfassung dieses Laufs.' }
+            return
+          }
+
+          $open = gh issue list --state open --limit 200 --json number,title,author | ConvertFrom-Json |
+            Where-Object { $_.title -eq $env:TITLE -and $_.author.login -match 'github-actions' } | Select-Object -First 1
+          if ($env:FOUND -eq 'true') {
+            if ($open) { gh issue edit $open.number --body-file report.md }
+            else { gh issue create --title $env:TITLE --body-file report.md }
+          }
+          elseif ($open) { gh issue close $open.number --comment 'Alles aktuell.' }
