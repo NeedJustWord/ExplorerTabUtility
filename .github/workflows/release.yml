@@ -28,7 +28,7 @@ jobs:
           dotnet-version: 10.0.x
 
       # COM-Referenzen (SHDocVw, Shell32) bauen nur mit MSBuild aus Visual Studio, nicht mit "dotnet build" (MSB4803).
-      - uses: microsoft/setup-msbuild@v2
+      - uses: microsoft/setup-msbuild@v3
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
