@@ -133,7 +133,7 @@
                                                 <Storyboard>
                                                     <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"
                                                                      BeginTime="0:0:0.1" />
-                                                    <DoubleAnimation Storyboard.TargetProperty="Width" To="165" Duration="0:0:0.3">
+                                                    <DoubleAnimation Storyboard.TargetProperty="Width" To="222" Duration="0:0:0.3">
                                                         <DoubleAnimation.EasingFunction>
                                                             <CubicEase EasingMode="EaseOut" />
                                                         </DoubleAnimation.EasingFunction>
