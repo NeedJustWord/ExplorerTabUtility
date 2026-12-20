@@ -26,7 +26,8 @@ public partial class SystemTrayIcon : UserControl, IDisposable
         InitializeCommands();
 
         TrayIcon.Icon = Helper.GetIcon();
-        TrayIcon.ToolTipText = Constants.NotifyIconText;
+        DetachedElements.Register(TrayIcon);
+        DetachedElements.Register(TrayIcon.ContextMenu!);
 
         _profileManager = profileManager;
         _hookManager = hookManager;

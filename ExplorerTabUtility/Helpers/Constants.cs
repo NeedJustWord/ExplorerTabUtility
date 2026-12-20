@@ -4,10 +4,8 @@ internal static class Constants
 {
     internal const string AppName = "ExplorerTabUtility";
     internal const string MutexId = $"__{AppName}Hook__Mutex";
-    internal const string NotifyIconText = "Explorer Tab Utility: Force new windows to tabs.";
     internal const string SettingsFileName = "settings.json";
     internal const string HotKeyProfilesFileName = "HotKeyProfiles.json";
-    internal const string JsonFileFilter = "JSON files (*.json)|*.json|All Files|*.*";
     internal const string Repository = "dmatrix68-boop/ExplorerTabUtility";
     internal const string ProjectUrl = $"https://github.com/{Repository}";
     internal const string UpdateUrl = $"https://api.github.com/repos/{Repository}/releases/latest";

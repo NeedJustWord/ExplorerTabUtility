@@ -1,14 +1,15 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:converters="clr-namespace:ExplorerTabUtility.UI.Converters"
+                    xmlns:helpers="clr-namespace:ExplorerTabUtility.Helpers"
                     xmlns:behaviors="clr-namespace:ExplorerTabUtility.UI.Behaviors">
 
     <!-- Converters -->
-    <converters:EnumDescriptionConverter x:Key="EnumDescriptionConverter" />
+    <converters:LocalizedTextConverter x:Key="LocalizedTextConverter" />
 
     <!-- ComboBox Item Style -->
     <Style x:Key="CustomComboBoxItemStyle" TargetType="ComboBoxItem">
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -21,27 +22,42 @@
                             BorderThickness="1"
                             CornerRadius="2"
                             Padding="{TemplateBinding Padding}">
-                        <ContentPresenter TextElement.Foreground="{StaticResource TextPrimaryBrush}"
-                                          ToolTip="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                        <TextBlock x:Name="Text" Foreground="{DynamicResource TextPrimaryBrush}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource LocalizedTextConverter}">
+                                    <Binding />
+                                    <Binding Path="Version" Source="{x:Static helpers:Localizer.Instance}" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                            <TextBlock.ToolTip>
+                                <MultiBinding Converter="{StaticResource LocalizedTextConverter}" ConverterParameter="Description">
+                                    <Binding />
+                                    <Binding Path="Version" Source="{x:Static helpers:Localizer.Instance}" />
+                                </MultiBinding>
+                            </TextBlock.ToolTip>
+                        </TextBlock>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Border" Property="Background" Value="{StaticResource ControlHoverBrush}" />
+                            <Setter TargetName="Border" Property="Background" Value="{DynamicResource ControlHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Border" Property="Background" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="Border" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter TargetName="Text" Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Border" Property="Background" Value="{StaticResource ControlHoverBrush}" />
-                            <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="Border" Property="Background" Value="{DynamicResource ControlHoverBrush}" />
+                            <Setter TargetName="Text" Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsHighlighted" Value="True" />
                                 <Condition Property="IsSelected" Value="True" />
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="Border" Property="Background" Value="{StaticResource PrimaryLightBrush}" />
-                            <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="Border" Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+                            <Setter TargetName="Text" Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
+                            <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -70,11 +86,18 @@
                                        Margin="{TemplateBinding Padding}"
                                        VerticalAlignment="Center"
                                        HorizontalAlignment="Left"
-                                       Text="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"
-                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextPrimaryBrush}">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{StaticResource LocalizedTextConverter}">
+                                        <Binding Path="SelectedItem" RelativeSource="{RelativeSource AncestorType={x:Type ComboBox}}" />
+                                        <Binding Path="Version" Source="{x:Static helpers:Localizer.Instance}" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
                             <Path x:Name="Arrow"
                                   Grid.Column="1"
-                                  Fill="{StaticResource TextPrimaryBrush}"
+                                  Fill="{DynamicResource TextPrimaryBrush}"
                                   Data="M0,0 L10,0 L5,5 Z"
                                   Width="10" Height="5"
                                   Stretch="Fill"
@@ -91,7 +114,7 @@
                             <Setter TargetName="Arrow" Property="Data" Value="M0,5 L10,5 L5,0 Z" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -101,9 +124,9 @@
 
     <!-- Main ComboBox Style -->
     <Style x:Key="CustomComboBoxStyle" TargetType="ComboBox">
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="Background" Value="{StaticResource ControlBackgroundBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="Cursor" Value="Hand" />
@@ -134,8 +157,8 @@
                                   MinWidth="{TemplateBinding ActualWidth}"
                                   MaxHeight="{TemplateBinding MaxDropDownHeight}">
                                 <Border x:Name="DropDownBorder"
-                                        Background="{StaticResource DropdownBackgroundBrush}"
-                                        BorderBrush="{StaticResource BorderBrush}"
+                                        Background="{DynamicResource DropdownBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius="0,0,2,2" />
                                 <ScrollViewer Margin="4,6,4,6" SnapsToDevicePixels="True">
@@ -152,10 +175,10 @@
                             <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="ToggleButton" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="ToggleButton" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter TargetName="ToggleButton" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="ToggleButton" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -188,6 +188,8 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 <details>
 <summary>⚙️ Preferences</summary>
 
+- **Language**: *Automatic* uses the language of Windows. Included are English and German, the app switches without a restart. See [Translations](#-translations) for other languages
+- **Theme**: *Light*, *Dark* or *Automatic* (app mode of Windows, also when it changes while the app is running)
 - **Auto update**: Automatically check for updates on startup to ensure you're always using the latest version
 - **I have theme issues**: Use an alternative window hiding method that preserves your custom File Explorer theme. Enable this if you experience theme-related issues
 - **Save closed history**: Save recently closed windows for reopening later (ReopenClosed, Tab Search)
@@ -257,6 +259,19 @@ Each profile contains the following settings:
 > [!NOTE]
 > The `SetTargetWindow` action lets you choose which Explorer window will receive new tabs. This is useful when you have multiple Explorer windows open or working on different virtual desktops and want to control where new tabs appear.
 </details>
+
+## 🌐 Translations
+
+Each language is a JSON file with all texts of the app. You can add a language or replace single texts without building the app:
+
+1. Click **Translate** in the Preferences. This creates `_template.json` with all English texts in `%APPDATA%\ExplorerTabUtility\Languages`
+2. Copy the file and name the copy after the [code](https://learn.microsoft.com/windows/win32/intl/language-identifier-constants-and-strings) of the language, e.g. `fr.json` or `pt-BR.json`
+3. Enter the name of the language at `LanguageName` and translate the texts on the right. Keep placeholders like `{0}`
+4. Select the language in the Preferences. After further changes open the list again to reload the file
+
+Texts that are missing in the file are shown in English. To change only some texts of an included language, create e.g. a `de.json` with just these texts. Files in this folder are kept when the app is updated.
+
+**To include a language in the app**, add the file to [`ExplorerTabUtility/Languages`](ExplorerTabUtility/Languages) and send a pull request. `tools/check-languages.ps1` finds missing, superfluous and unused texts, it also runs with every build on GitHub.
 
 ## 🔧 Technical Details
 

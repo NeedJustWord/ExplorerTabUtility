@@ -1,4 +1,4 @@
-; The version will be set by the build script
+﻿; The version will be set by the build script
 #ifndef MyAppVersion
   #define MyAppVersion "v1.0.0"
 #endif
@@ -41,6 +41,9 @@ SetupIconFile=..\{#MyAppName}\Icon.ico
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+ShowLanguageDialog=no
+; Updates follow the language of Windows, too. Otherwise they would stay English: there was no other language before
+UsePreviousLanguage=no
 ArchitecturesInstallIn64BitMode=x64compatible arm64
 UninstallDisplayIcon={app}\{#MyAppRelativePath}
 UninstallDisplayName={#MyAppName}
@@ -57,11 +60,58 @@ VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppNumericVersion}
 
 [Languages]
+; The language of Windows is used, English if there is no translation
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+
+[CustomMessages]
+english.StartWithWindows=Start with Windows
+english.WindowsIntegration=Windows Integration
+english.VersionTitle=Select Version
+english.VersionQuestion=Which version of {#MyAppName} should be installed?
+english.VersionSameFeatures=Both versions have the same features.
+english.LiteVersionRecommended=Lite version for .NET 10 (recommended)
+english.LiteVersionInstalled=Uses the .NET 10 Desktop Runtime that is already installed on this computer.
+english.LiteVersionDownload=The .NET 10 Desktop Runtime is not installed yet. Setup will download and install it.
+english.FrameworkVersion=Version for .NET Framework 4.8.1
+english.FrameworkVersionInfo=Nothing else is needed, .NET Framework 4.8.1 is part of Windows 11.
+english.ReadyVersion=Version:
+english.LiteVersion=Lite version for .NET 10
+english.LiteVersionWithDownload=Lite version for .NET 10, including download of the .NET 10 Desktop Runtime
+english.Downloading=Downloading .NET 10 Desktop Runtime (%1)
+english.DownloadingWait=Please wait while the installer downloads the required files...
+english.Installing=Installing .NET 10 Desktop Runtime...
+english.InstallingWait=This may take a few minutes...
+english.NoInternet=No internet connection available.
+english.DownloadFailed=Failed to download .NET 10 Desktop Runtime: %1
+english.InstallFailed=Failed to install .NET 10 Desktop Runtime.
+english.UsingFramework=The version for .NET Framework 4.8.1 will be installed instead.
+
+german.StartWithWindows=Mit Windows starten
+german.WindowsIntegration=Windows-Integration
+german.VersionTitle=Version auswählen
+german.VersionQuestion=Welche Version von {#MyAppName} soll installiert werden?
+german.VersionSameFeatures=Beide Versionen verfügen über dieselben Funktionen.
+german.LiteVersionRecommended=Lite-Version für .NET 10 (empfohlen)
+german.LiteVersionInstalled=Verwendet die .NET 10 Desktop Runtime, die bereits auf diesem Computer installiert ist.
+german.LiteVersionDownload=Die .NET 10 Desktop Runtime ist noch nicht installiert. Das Setup lädt sie herunter und installiert sie.
+german.FrameworkVersion=Version für .NET Framework 4.8.1
+german.FrameworkVersionInfo=Es ist nichts weiter erforderlich, .NET Framework 4.8.1 ist Bestandteil von Windows 11.
+german.ReadyVersion=Version:
+german.LiteVersion=Lite-Version für .NET 10
+german.LiteVersionWithDownload=Lite-Version für .NET 10, einschließlich Download der .NET 10 Desktop Runtime
+german.Downloading=.NET 10 Desktop Runtime (%1) wird heruntergeladen
+german.DownloadingWait=Bitte warten Sie, während das Setup die erforderlichen Dateien herunterlädt...
+german.Installing=.NET 10 Desktop Runtime wird installiert...
+german.InstallingWait=Das kann ein paar Minuten dauern...
+german.NoInternet=Es ist keine Internetverbindung verfügbar.
+german.DownloadFailed=Die .NET 10 Desktop Runtime konnte nicht heruntergeladen werden: %1
+german.InstallFailed=Die .NET 10 Desktop Runtime konnte nicht installiert werden.
+german.UsingFramework=Stattdessen wird die Version für .NET Framework 4.8.1 installiert.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "startupicon"; Description: "Start with Windows"; GroupDescription: "Windows Integration"; Flags: unchecked
+Name: "startupicon"; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:WindowsIntegration}"; Flags: unchecked
 
 [Files]
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
@@ -280,14 +330,11 @@ begin
   Log('Download error: ' + ErrorMessage + '. Using .NET Framework 4.8.1 instead.');
   
   if Pos('12007', ErrorMessage) > 0 then
-    SuppressibleMsgBox('No internet connection available. The application will use .NET Framework 4.8.1 instead.', 
-                       mbInformation, MB_OK, MB_OK)
+    SuppressibleMsgBox(CustomMessage('NoInternet') + #13#10 + CustomMessage('UsingFramework'), mbInformation, MB_OK, MB_OK)
   else if Pos('aborted', ErrorMessage) > 0 then
     Log('Download was aborted by user. Using .NET Framework 4.8.1 instead.')
   else if not DownloadPage.AbortedByUser then
-    SuppressibleMsgBox('Failed to download .NET 10 Desktop Runtime: ' + ErrorMessage + #13#10 + 
-                       'The application will use .NET Framework 4.8.1 instead.', 
-                       mbInformation, MB_OK, MB_OK);
+    SuppressibleMsgBox(FmtMessage(CustomMessage('DownloadFailed'), [ErrorMessage]) + #13#10 + CustomMessage('UsingFramework'), mbInformation, MB_OK, MB_OK);
 end;
 
 // Function to download and install .NET 10 Runtime
@@ -307,8 +354,8 @@ begin
   
   try
     // Set download page text
-    DownloadPage.SetText('Downloading .NET 10 Desktop Runtime (' + ArchString + ')',
-                         'Please wait while the installer downloads the required files...');
+    DownloadPage.SetText(FmtMessage(CustomMessage('Downloading'), [ArchString]),
+                         CustomMessage('DownloadingWait'));
 
     // Show the download page
     DownloadPage.Show;
@@ -336,7 +383,7 @@ begin
     // If download was successful, run the installer
     if Result then
     begin
-      DownloadPage.SetText('Installing .NET 10 Desktop Runtime...', 'This may take a few minutes...');
+      DownloadPage.SetText(CustomMessage('Installing'), CustomMessage('InstallingWait'));
       DownloadPage.SetProgress(0, 100);
       
       try
@@ -354,33 +401,27 @@ begin
             if not IsDotNet10Installed then
             begin
               Log('Installation completed but .NET 10 Desktop Runtime is still not detected');
-              SuppressibleMsgBox('Installation completed but .NET 10 Desktop Runtime is still not detected. ' +
-                                'The application will use .NET Framework 4.8.1 instead.', 
-                                mbInformation, MB_OK, MB_OK);
+              SuppressibleMsgBox(CustomMessage('InstallFailed') + #13#10 + CustomMessage('UsingFramework'), mbInformation, MB_OK, MB_OK);
               Result := False;
             end;
           end
           else
           begin
             Log(Format('Failed to install .NET 10 Desktop Runtime. Exit code: %d', [ResultCode]));
-            SuppressibleMsgBox('Failed to install .NET 10 Desktop Runtime. The application will use .NET Framework 4.8.1 instead.', 
-                              mbInformation, MB_OK, MB_OK);
+            SuppressibleMsgBox(CustomMessage('InstallFailed') + #13#10 + CustomMessage('UsingFramework'), mbInformation, MB_OK, MB_OK);
             Result := False;
           end;
         end
         else
         begin
           Log('Failed to execute .NET 10 Desktop Runtime installer');
-          SuppressibleMsgBox('Failed to execute .NET 10 Desktop Runtime installer. The application will use .NET Framework 4.8.1 instead.', 
-                            mbInformation, MB_OK, MB_OK);
+          SuppressibleMsgBox(CustomMessage('InstallFailed') + #13#10 + CustomMessage('UsingFramework'), mbInformation, MB_OK, MB_OK);
           Result := False;
         end;
       except
         ErrorMessage := GetExceptionMessage;
         Log('Installation exception: ' + ErrorMessage);
-        SuppressibleMsgBox('Error during .NET 10 installation: ' + ErrorMessage + #13#10 + 
-                          'The application will use .NET Framework 4.8.1 instead.', 
-                          mbInformation, MB_OK, MB_OK);
+        SuppressibleMsgBox(CustomMessage('InstallFailed') + #13#10 + ErrorMessage + #13#10 + CustomMessage('UsingFramework'), mbInformation, MB_OK, MB_OK);
         Result := False;
       end;
     end;
@@ -440,15 +481,15 @@ begin
   DotNet10Detected := IsDotNet10Installed;
   
   // Let the user choose the version. Preselected is the one that was installed before, otherwise .NET 10.
-  VersionPage := CreateInputOptionPage(wpSelectDir, 'Select Version',
-    'Which version of {#MyAppName} should be installed?',
-    'Both versions have the same features.', True, False);
+  VersionPage := CreateInputOptionPage(wpSelectDir, CustomMessage('VersionTitle'),
+    CustomMessage('VersionQuestion'),
+    CustomMessage('VersionSameFeatures'), True, False);
   VersionPage.CheckListBox.MinItemHeight := ScaleY(44); // two lines and some space, before adding the options
   if DotNet10Detected then
-    VersionPage.Add('Lite version for .NET 10 (recommended)' + #13#10 + 'Uses the .NET 10 Desktop Runtime that is already installed on this computer.')
+    VersionPage.Add(CustomMessage('LiteVersionRecommended') + #13#10 + CustomMessage('LiteVersionInstalled'))
   else
-    VersionPage.Add('Lite version for .NET 10 (recommended)' + #13#10 + 'The .NET 10 Desktop Runtime is not installed yet. Setup will download and install it.');
-  VersionPage.Add('Version for .NET Framework 4.8.1' + #13#10 + 'Nothing else is needed, .NET Framework 4.8.1 is part of Windows 11.');
+    VersionPage.Add(CustomMessage('LiteVersionRecommended') + #13#10 + CustomMessage('LiteVersionDownload'));
+  VersionPage.Add(CustomMessage('FrameworkVersion') + #13#10 + CustomMessage('FrameworkVersionInfo'));
 
   UseDotNet10 := GetPreviousData('Runtime', 'net10') <> 'netfw';
 
@@ -483,13 +524,13 @@ end;
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
   MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
-  Result := MemoDirInfo + NewLine + NewLine + 'Version:' + NewLine + Space;
+  Result := MemoDirInfo + NewLine + NewLine + CustomMessage('ReadyVersion') + NewLine + Space;
   if not UseDotNet10 then
     Result := Result + '.NET Framework 4.8.1'
   else if DotNet10Detected then
-    Result := Result + 'Lite version for .NET 10'
+    Result := Result + CustomMessage('LiteVersion')
   else
-    Result := Result + 'Lite version for .NET 10, including download of the .NET 10 Desktop Runtime';
+    Result := Result + CustomMessage('LiteVersionWithDownload');
   if MemoGroupInfo <> '' then Result := Result + NewLine + NewLine + MemoGroupInfo;
   if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;

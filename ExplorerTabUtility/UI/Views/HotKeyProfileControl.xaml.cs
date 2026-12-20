@@ -314,10 +314,10 @@ public partial class HotKeyProfileControl : UserControl
         
         UpdateTabSetVisibility();
 
-        // If the name is empty or is an exact match of an action, set it to the hotkey.
-        var isExactMatch = Enum.GetNames(typeof(HotKeyAction)).Any(a => a == TxtName.Text);
+        // If the name is empty or is an exact match of an action, set it to the action.
+        var isExactMatch = Enum.GetNames(typeof(HotKeyAction)).Any(a => a == TxtName.Text || Localizer.Get($"HotKeyAction.{a}") == TxtName.Text);
         if (string.IsNullOrWhiteSpace(TxtName.Text) || isExactMatch)
-            TxtName.Text = selectedAction.ToString();
+            TxtName.Text = Localizer.Get($"HotKeyAction.{selectedAction}");
     }
 
     private static HotKeyAction[] GetAllowedActions(HotkeyScope scope)

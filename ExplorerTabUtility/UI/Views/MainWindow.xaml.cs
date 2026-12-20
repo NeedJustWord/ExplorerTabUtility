@@ -20,6 +20,13 @@ public partial class MainWindow : Window
     private readonly SystemTrayIcon _notifyIconManager;
     private nint _handle;
     private int _editedTabSet = -1; // Index of the set shown on the Tab Sets page
+    private bool _isUpdatingLanguages;
+
+    private sealed class LanguageOption(string code, string? name)
+    {
+        public string Code { get; } = code;
+        public override string ToString() => name ?? Localizer.Get("Preferences.Language.Automatic");
+    }
 
     public MainWindow()
     {
@@ -32,6 +39,10 @@ public partial class MainWindow : Window
         _profileManager = new ProfileManager(ProfilesPanel);
         _hookManager = new HookManager(_profileManager);
         _notifyIconManager = new SystemTrayIcon(_profileManager, _hookManager, ShowWindow);
+
+        UpdateLanguageList();
+        CbTheme.ItemsSource = Enum.GetValues(typeof(AppTheme));
+        CbTheme.SelectedItem = SettingsManager.Theme;
 
         SetupEventHandlers();
         StartHooks();
@@ -80,6 +91,10 @@ public partial class MainWindow : Window
         CbSeparateWindowPerDesktop.Unchecked += CbSeparateWindowPerDesktop_CheckedChanged;
         CbOpenTabNextToCurrent.Checked += CbOpenTabNextToCurrent_CheckedChanged;
         CbOpenTabNextToCurrent.Unchecked += CbOpenTabNextToCurrent_CheckedChanged;
+        CbLanguage.SelectionChanged += CbLanguage_SelectionChanged;
+        CbLanguage.DropDownOpened += CbLanguage_DropDownOpened;
+        BtnTranslate.Click += BtnTranslate_Click;
+        CbTheme.SelectionChanged += CbTheme_SelectionChanged;
         CbTabSets.SelectionChanged += CbTabSets_SelectionChanged;
         TxtTabSetName.LostKeyboardFocus += (_, _) => SaveTabSet();
         TxtTabSetFolders.LostKeyboardFocus += (_, _) => SaveTabSet();
@@ -147,7 +162,7 @@ public partial class MainWindow : Window
         var ofd = new OpenFileDialog
         {
             FileName = Constants.HotKeyProfilesFileName,
-            Filter = Constants.JsonFileFilter
+            Filter = GetJsonFileFilter()
         };
 
         if (ofd.ShowDialog() != true) return;
@@ -162,7 +177,7 @@ public partial class MainWindow : Window
         var sfd = new SaveFileDialog
         {
             FileName = Constants.HotKeyProfilesFileName,
-            Filter = Constants.JsonFileFilter
+            Filter = GetJsonFileFilter()
         };
 
         if (sfd.ShowDialog() != true) return;
@@ -217,6 +232,67 @@ public partial class MainWindow : Window
     private void CbOpenTabNextToCurrent_CheckedChanged(object? _, RoutedEventArgs __)
     {
         SettingsManager.OpenTabNextToCurrent = CbOpenTabNextToCurrent.IsChecked ?? false;
+    }
+
+    private static string GetJsonFileFilter() =>
+        $"{Localizer.Get("Dialog.JsonFiles")} (*.json)|*.json|{Localizer.Get("Dialog.AllFiles")}|*.*";
+
+    private void UpdateLanguageList()
+    {
+        var languages = Localizer.GetLanguages().Select(language => new LanguageOption(language.Code, language.Name))
+            .Prepend(new LanguageOption(Localizer.Automatic, null))
+            .ToArray();
+
+        _isUpdatingLanguages = true;
+        CbLanguage.ItemsSource = languages;
+        CbLanguage.SelectedItem = languages.FirstOrDefault(language => language.Code == SettingsManager.Language) ?? languages[0];
+        _isUpdatingLanguages = false;
+    }
+
+    // Own translations may have been added or changed in the meantime
+    private void CbLanguage_DropDownOpened(object? _, EventArgs __)
+    {
+        UpdateLanguageList();
+        ApplyLanguage(showError: false);
+    }
+
+    private void CbLanguage_SelectionChanged(object? _, RoutedEventArgs __)
+    {
+        if (_isUpdatingLanguages || CbLanguage.SelectedItem is not LanguageOption language) return;
+
+        SettingsManager.Language = language.Code;
+        ApplyLanguage(showError: true);
+    }
+
+    private void ApplyLanguage(bool showError)
+    {
+        var error = Localizer.Apply(SettingsManager.Language);
+        UpdateTabSetList(_editedTabSet); // "Set 1"
+        if (error != null && showError) CustomMessageBox.Show(this, error, Constants.AppName, icon: MessageBoxImage.Warning);
+    }
+
+    private void BtnTranslate_Click(object? _, RoutedEventArgs __)
+    {
+        try
+        {
+            var path = Localizer.CreateTemplate();
+            CustomMessageBox.Show(this, Localizer.Format("Message.TranslationTemplate", System.IO.Path.GetFileName(path)),
+                Constants.AppName, icon: MessageBoxImage.Information);
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"");
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            CustomMessageBox.Show(this, Localizer.Format("Message.TranslationTemplateFailed", ex.Message),
+                Constants.AppName, icon: MessageBoxImage.Error);
+        }
+    }
+
+    private void CbTheme_SelectionChanged(object? _, RoutedEventArgs __)
+    {
+        if (CbTheme.SelectedItem is not AppTheme theme) return;
+
+        SettingsManager.Theme = theme;
+        ThemeManager.Apply();
     }
 
     private void UpdateTabSetList(int selectedIndex)
@@ -324,8 +400,8 @@ public partial class MainWindow : Window
         if (isChecked && showAlert && !SettingsManager.IsTrayIconHidden)
         {
             var message = canToggleVisibility
-                ? $"You can show the app again by pressing {profile!.HotKeys!.HotKeysToString(profile.IsDoubleClick)}"
-                : "Cannot hide tray icon if no hotkey is configured to toggle visibility.";
+                ? Localizer.Format("Message.TrayIconHidden", profile!.HotKeys!.HotKeysToString(profile.IsDoubleClick))
+                : Localizer.Get("Message.TrayIconNeedsHotkey");
 
             CustomMessageBox.Show(this, message, Constants.AppName);
         }

@@ -11,11 +11,11 @@
         ResizeMode="CanResizeWithGrip"
         WindowStyle="None"
         WindowStartupLocation="CenterScreen"
-        TextBlock.Foreground="{StaticResource TextPrimaryBrush}"
-        TextElement.Foreground="{StaticResource TextPrimaryBrush}">
+        TextBlock.Foreground="{DynamicResource TextPrimaryBrush}"
+        TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <Border Background="{StaticResource BackgroundGradientBrush}"
-            BorderBrush="{StaticResource BorderGradientBrush}"
+    <Border Background="{DynamicResource BackgroundGradientBrush}"
+            BorderBrush="{DynamicResource BorderGradientBrush}"
             CornerRadius="5"
             BorderThickness="1">
         <Grid>
@@ -26,7 +26,7 @@
             </Grid.RowDefinitions>
 
             <!-- Title Bar -->
-            <Border x:Name="TitleBar" Grid.Row="0" Background="{StaticResource TitleBarBrush}" CornerRadius="4, 4, 0, 0">
+            <Border x:Name="TitleBar" Grid.Row="0" Background="{DynamicResource TitleBarBrush}" CornerRadius="4, 4, 0, 0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -36,11 +36,11 @@
 
                     <!-- Menu Button -->
                     <ToggleButton x:Name="DrawerButton" Grid.Column="0" Style="{StaticResource ToggleButtonIconStyle}" Margin="6,0,0,0"
-                                  Content="&#x2630;" Focusable="False" ToolTip="Open application menu" />
+                                  Content="&#x2630;" Focusable="False" ToolTip="{DynamicResource Navigation.OpenMenu}" />
 
                     <!-- Window Title -->
                     <TextBlock Grid.Column="1" Text="Explorer Tab Utility" VerticalAlignment="Center" Margin="8,0"
-                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                FontWeight="SemiBold"
                                FontSize="14" />
 
@@ -78,8 +78,8 @@
 
                     <!-- Menu Drawer -->
                     <Border Grid.Column="0"
-                            Background="{StaticResource CardGradientBrush}"
-                            BorderBrush="{StaticResource BorderGradientBrush}"
+                            Background="{DynamicResource CardGradientBrush}"
+                            BorderBrush="{DynamicResource BorderGradientBrush}"
                             BorderThickness="0,0,1,0"
                             CornerRadius="0,0,0,4"
                             Width="0">
@@ -105,17 +105,17 @@
                                         <BeginStoryboard Storyboard="{StaticResource CloseDrawerStoryboard}"/>
                                     </EventTrigger>
                                 </ListBox.Triggers>
-                                <ListBoxItem ToolTip="Configure keyboard and mouse shortcuts">
-                                    <TextBlock Text="&#x1F5F2;  Shortcuts" VerticalAlignment="Center" />
+                                <ListBoxItem ToolTip="{DynamicResource Navigation.Shortcuts.ToolTip}">
+                                    <TextBlock VerticalAlignment="Center"><Run Text="&#x1F5F2;" /><Run Text="  " /><Run Text="{DynamicResource Navigation.Shortcuts}" /></TextBlock>
                                 </ListBoxItem>
-                                <ListBoxItem ToolTip="Configure application settings">
-                                    <TextBlock Text="&#xE713;  Preferences" VerticalAlignment="Center" />
+                                <ListBoxItem ToolTip="{DynamicResource Navigation.Preferences.ToolTip}">
+                                    <TextBlock VerticalAlignment="Center"><Run Text="&#xE713;" /><Run Text="  " /><Run Text="{DynamicResource Navigation.Preferences}" /></TextBlock>
                                 </ListBoxItem>
-                                <ListBoxItem ToolTip="Configure sets of folders that are opened together">
-                                    <TextBlock Text="&#xE8B7;  Tab Sets" VerticalAlignment="Center" />
+                                <ListBoxItem ToolTip="{DynamicResource Navigation.TabSets.ToolTip}">
+                                    <TextBlock VerticalAlignment="Center"><Run Text="&#xE8B7;" /><Run Text="  " /><Run Text="{DynamicResource Navigation.TabSets}" /></TextBlock>
                                 </ListBoxItem>
-                                <ListBoxItem ToolTip="About the application and support options">
-                                    <TextBlock Text="&#xE939;  About" VerticalAlignment="Center" />
+                                <ListBoxItem ToolTip="{DynamicResource Navigation.About.ToolTip}">
+                                    <TextBlock VerticalAlignment="Center"><Run Text="&#xE939;" /><Run Text="  " /><Run Text="{DynamicResource Navigation.About}" /></TextBlock>
                                 </ListBoxItem>
                             </ListBox>
                         </DockPanel>
@@ -133,7 +133,7 @@
                                                 <Storyboard>
                                                     <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"
                                                                      BeginTime="0:0:0.1" />
-                                                    <DoubleAnimation Storyboard.TargetProperty="Width" To="165" Duration="0:0:0.3">
+                                                    <DoubleAnimation Storyboard.TargetProperty="Width" To="222" Duration="0:0:0.3">
                                                         <DoubleAnimation.EasingFunction>
                                                             <CubicEase EasingMode="EaseOut" />
                                                         </DoubleAnimation.EasingFunction>
@@ -169,7 +169,7 @@
                                                   Color="{StaticResource ShadowColor}" />
                             </TabControl.Effect>
                             <!-- Shortcuts Tab -->
-                            <TabItem Header="Shortcuts" Visibility="Collapsed">
+                            <TabItem Header="{DynamicResource Navigation.Shortcuts}" Visibility="Collapsed">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -180,20 +180,20 @@
                                     <DockPanel Grid.Row="0" Margin="16,8" LastChildFill="False">
                                         <!-- Action Buttons -->
                                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                                            <Button x:Name="BtnNewProfile" Content="NEW" Style="{StaticResource FlatButtonStyle}"
-                                                    ToolTip="Create a new profile" />
-                                            <Button x:Name="BtnImport" Content="IMPORT" Style="{StaticResource FlatButtonStyle}"
-                                                    ToolTip="Import profiles from a file" />
-                                            <Button x:Name="BtnExport" Content="EXPORT" Style="{StaticResource FlatButtonStyle}"
-                                                    ToolTip="Export profiles to a file" />
-                                            <Button x:Name="BtnSave" Content="SAVE" Style="{StaticResource FlatButtonStyle}"
-                                                    ToolTip="Persist all profile changes" />
+                                            <Button x:Name="BtnNewProfile" Content="{DynamicResource Shortcuts.New}" Style="{StaticResource FlatButtonStyle}"
+                                                    ToolTip="{DynamicResource Shortcuts.New.ToolTip}" />
+                                            <Button x:Name="BtnImport" Content="{DynamicResource Shortcuts.Import}" Style="{StaticResource FlatButtonStyle}"
+                                                    ToolTip="{DynamicResource Shortcuts.Import.ToolTip}" />
+                                            <Button x:Name="BtnExport" Content="{DynamicResource Shortcuts.Export}" Style="{StaticResource FlatButtonStyle}"
+                                                    ToolTip="{DynamicResource Shortcuts.Export.ToolTip}" />
+                                            <Button x:Name="BtnSave" Content="{DynamicResource Shortcuts.Save}" Style="{StaticResource FlatButtonStyle}"
+                                                    ToolTip="{DynamicResource Shortcuts.Save.ToolTip}" />
                                         </StackPanel>
 
                                         <!-- Save on Exit Toggle -->
                                         <CheckBox DockPanel.Dock="Right" x:Name="CbAutoSaveProfiles"
-                                                  Content="Auto save" Style="{StaticResource CustomCheckBoxStyle}"
-                                                  ToolTip="Automatically save profiles when closing the window" />
+                                                  Content="{DynamicResource Shortcuts.AutoSave}" Style="{StaticResource CustomCheckBoxStyle}"
+                                                  ToolTip="{DynamicResource Shortcuts.AutoSave.ToolTip}" />
                                     </DockPanel>
 
                                     <!-- Profiles Panel -->
@@ -206,42 +206,72 @@
                             </TabItem>
 
                             <!-- Preferences Tab -->
-                            <TabItem Header="Preferences" Visibility="Collapsed">
+                            <TabItem Header="{DynamicResource Navigation.Preferences}" Visibility="Collapsed">
                                 <ScrollViewer Margin="16,8,4,4"
                                               VerticalScrollBarVisibility="Auto"
                                               Style="{StaticResource CustomScrollViewerStyle}">
                                 <StackPanel Margin="0,0,12,0">
-                                    <GroupBox Header="Application Settings"
+                                    <GroupBox Header="{DynamicResource Preferences.Appearance}"
+                                              Style="{StaticResource CustomGroupBoxStyle}">
+                                        <Grid Margin="8,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <TextBlock Text="{DynamicResource Preferences.Language}" VerticalAlignment="Center" Margin="0,0,16,0"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ComboBox x:Name="CbLanguage" Grid.Column="1" Width="230"
+                                                      Style="{StaticResource CustomComboBoxStyle}"
+                                                      ToolTip="{DynamicResource Preferences.Language.ToolTip}" />
+                                            <Button x:Name="BtnTranslate" Grid.Column="2" Content="{DynamicResource Preferences.Translate}"
+                                                    Style="{StaticResource FlatButtonStyle}"
+                                                    ToolTip="{DynamicResource Preferences.Translate.ToolTip}" />
+
+                                            <TextBlock Grid.Row="1" Text="{DynamicResource Preferences.Theme}" VerticalAlignment="Center" Margin="0,0,16,0"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ComboBox x:Name="CbTheme" Grid.Row="1" Grid.Column="1" Width="230"
+                                                      Style="{StaticResource CustomComboBoxStyle}"
+                                                      ToolTip="{DynamicResource Preferences.Theme.ToolTip}" />
+                                        </Grid>
+                                    </GroupBox>
+
+                                    <GroupBox Header="{DynamicResource Preferences.Behavior}"
                                               Style="{StaticResource CustomGroupBoxStyle}">
                                         <StackPanel Margin="8">
-                                            <CheckBox x:Name="CbAutoUpdate" Content="Auto update"
+                                            <CheckBox x:Name="CbAutoUpdate" Content="{DynamicResource Preferences.AutoUpdate}"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
-                                                      ToolTip="Automatically check for updates on startup" />
-                                            <CheckBox x:Name="CbThemeIssue" Content="I have theme issues"
+                                                      ToolTip="{DynamicResource Preferences.AutoUpdate.ToolTip}" />
+                                            <CheckBox x:Name="CbThemeIssue" Content="{DynamicResource Preferences.ThemeIssue}"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
-                                                      ToolTip="Use alternative window hiding method that preserves your custom File-Explorer theme.&#x0a;Enable this if you have theme-related issues" />
-                                            <CheckBox x:Name="CbSaveClosedHistory" Content="Save closed history"
+                                                      ToolTip="{DynamicResource Preferences.ThemeIssue.ToolTip}" />
+                                            <CheckBox x:Name="CbSaveClosedHistory" Content="{DynamicResource Preferences.SaveClosedHistory}"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
-                                                      ToolTip="Save closed windows history so you can reopen them later (ReopenClosed, Tab search)" />
+                                                      ToolTip="{DynamicResource Preferences.SaveClosedHistory.ToolTip}" />
                                             <StackPanel Orientation="Horizontal">
-                                                <CheckBox x:Name="CbRestorePreviousWindows" Content="Restore previous windows"
+                                                <CheckBox x:Name="CbRestorePreviousWindows" Content="{DynamicResource Preferences.RestorePreviousWindows}"
                                                           Style="{StaticResource CustomCheckBoxStyle}"
-                                                          ToolTip="Restore previously opened windows after a restart or crash,&#x0a;or after closing the last window with several tabs" />
-                                                <CheckBox x:Name="CbAskBeforeRestore" Content="Ask before restoring" Margin="32,8,0,8"
+                                                          ToolTip="{DynamicResource Preferences.RestorePreviousWindows.ToolTip}" />
+                                                <CheckBox x:Name="CbAskBeforeRestore" Content="{DynamicResource Preferences.AskBeforeRestore}" Margin="32,8,0,8"
                                                           Style="{StaticResource CustomCheckBoxStyle}"
                                                           IsEnabled="{Binding IsChecked, ElementName=CbRestorePreviousWindows}"
                                                           ToolTipService.ShowOnDisabled="True"
-                                                          ToolTip="Show the confirmation dialog. Disable this to always restore without asking" />
+                                                          ToolTip="{DynamicResource Preferences.AskBeforeRestore.ToolTip}" />
                                             </StackPanel>
-                                            <CheckBox x:Name="CbSeparateWindowPerDesktop" Content="Separate window for each virtual desktop"
+                                            <CheckBox x:Name="CbSeparateWindowPerDesktop" Content="{DynamicResource Preferences.SeparateWindowPerDesktop}"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
-                                                      ToolTip="Open new tabs only in a window on the current virtual desktop.&#x0a;If there is none, a new window is opened there" />
-                                            <CheckBox x:Name="CbOpenTabNextToCurrent" Content="Open new tabs next to the current tab"
+                                                      ToolTip="{DynamicResource Preferences.SeparateWindowPerDesktop.ToolTip}" />
+                                            <CheckBox x:Name="CbOpenTabNextToCurrent" Content="{DynamicResource Preferences.OpenTabNextToCurrent}"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
-                                                      ToolTip="Otherwise new tabs are opened at the end.&#x0a;Uses &quot;Duplicate tab&quot; of File Explorer, its menu is briefly visible" />
-                                            <CheckBox x:Name="CbHideTrayIcon" Content="Hide tray icon"
+                                                      ToolTip="{DynamicResource Preferences.OpenTabNextToCurrent.ToolTip}" />
+                                            <CheckBox x:Name="CbHideTrayIcon" Content="{DynamicResource Preferences.HideTrayIcon}"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
-                                                      ToolTip="Hide the system tray icon" />
+                                                      ToolTip="{DynamicResource Preferences.HideTrayIcon.ToolTip}" />
                                         </StackPanel>
                                     </GroupBox>
                                 </StackPanel>
@@ -249,7 +279,7 @@
                             </TabItem>
 
                             <!-- Tab Sets Tab -->
-                            <TabItem Header="Tab Sets" Visibility="Collapsed">
+                            <TabItem Header="{DynamicResource Navigation.TabSets}" Visibility="Collapsed">
                                 <Grid Margin="16,8">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -258,32 +288,32 @@
                                     </Grid.RowDefinitions>
 
                                     <DockPanel Grid.Row="0">
-                                        <Button x:Name="BtnAddTabSetShortcut" DockPanel.Dock="Right" Content="ADD SHORTCUT"
+                                        <Button x:Name="BtnAddTabSetShortcut" DockPanel.Dock="Right" Content="{DynamicResource TabSets.AddShortcut}"
                                                 Style="{StaticResource FlatButtonStyle}"
-                                                ToolTip="Create a shortcut that opens this set, then choose its hotkeys" />
-                                        <Button x:Name="BtnAddOpenTabs" DockPanel.Dock="Right" Content="ADD OPEN TABS"
+                                                ToolTip="{DynamicResource TabSets.AddShortcut.ToolTip}" />
+                                        <Button x:Name="BtnAddOpenTabs" DockPanel.Dock="Right" Content="{DynamicResource TabSets.AddOpenTabs}"
                                                 Style="{StaticResource FlatButtonStyle}"
-                                                ToolTip="Add the folders of all currently open tabs to this set" />
+                                                ToolTip="{DynamicResource TabSets.AddOpenTabs.ToolTip}" />
                                         <ComboBox x:Name="CbTabSets" DockPanel.Dock="Left" Width="160"
-                                                  Style="{StaticResource CustomComboBoxStyle}" ToolTip="Tab set to edit" />
+                                                  Style="{StaticResource CustomComboBoxStyle}" ToolTip="{DynamicResource TabSets.Select.ToolTip}" />
                                         <TextBox x:Name="TxtTabSetName" Style="{StaticResource CustomTextBoxStyle}"
-                                                 Tag="Name of the set" ToolTip="Name of the set (optional)" />
+                                                 Tag="{DynamicResource TabSets.Name}" ToolTip="{DynamicResource TabSets.Name.ToolTip}" />
                                     </DockPanel>
 
                                     <TextBox x:Name="TxtTabSetFolders" Grid.Row="1" Style="{StaticResource CustomTextBoxStyle}"
-                                             Tag="One folder per line, e.g. C:\Projects or %USERPROFILE%\Downloads"
-                                             ToolTip="Folders that are opened as tabs, one per line"
+                                             Tag="{DynamicResource TabSets.Folders}"
+                                             ToolTip="{DynamicResource TabSets.Folders.ToolTip}"
                                              AcceptsReturn="True" VerticalContentAlignment="Stretch"
                                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
 
-                                    <CheckBox x:Name="CbStartTabSet" Grid.Row="2" Content="Open this set with File Explorer"
+                                    <CheckBox x:Name="CbStartTabSet" Grid.Row="2" Content="{DynamicResource TabSets.OpenAtStart}"
                                               Style="{StaticResource CustomCheckBoxStyle}"
-                                              ToolTip="Open this set when the first File Explorer window opens (Win+E, taskbar).&#x0a;Not used when a particular folder is opened or previous windows are restored" />
+                                              ToolTip="{DynamicResource TabSets.OpenAtStart.ToolTip}" />
                                 </Grid>
                             </TabItem>
 
                             <!-- About Tab -->
-                            <TabItem Header="About" Visibility="Collapsed">
+                            <TabItem Header="{DynamicResource Navigation.About}" Visibility="Collapsed">
                                 <local:AboutView />
                             </TabItem>
                         </TabControl>
@@ -292,7 +322,7 @@
             </Grid>
 
             <!-- Status Bar -->
-            <Border Grid.Row="2" Background="{StaticResource ControlBackgroundBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Grid.Row="2" Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0,1,0,0" CornerRadius="0,0,4,4">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"  Margin="8,4">
                         <!-- Window Hook Status -->
@@ -300,11 +330,11 @@
                             <Ellipse Width="12" Height="12" Margin="0,0,6,0" StrokeThickness="1">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{StaticResource StatusInactiveBrush}" />
-                                        <Setter Property="Stroke" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="Fill" Value="{DynamicResource StatusInactiveBrush}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource BorderBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Path=(managers:SettingsManager.IsWindowHookActive)}" Value="True">
-                                                <Setter Property="Fill" Value="{StaticResource StatusActiveBrush}" />
+                                                <Setter Property="Fill" Value="{DynamicResource StatusActiveBrush}" />
                                                 <Setter Property="Effect">
                                                     <Setter.Value>
                                                         <DropShadowEffect ShadowDepth="0" BlurRadius="8"
@@ -316,7 +346,7 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="Window Hook" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Tray.WindowHook}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                         </StackPanel>
 
                         <!-- Reuse Tabs Status -->
@@ -324,11 +354,11 @@
                             <Ellipse Width="12" Height="12" Margin="0,0,6,0" StrokeThickness="1">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{StaticResource StatusInactiveBrush}" />
-                                        <Setter Property="Stroke" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="Fill" Value="{DynamicResource StatusInactiveBrush}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource BorderBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Path=(managers:SettingsManager.ReuseTabs)}" Value="True">
-                                                <Setter Property="Fill" Value="{StaticResource StatusActiveBrush}" />
+                                                <Setter Property="Fill" Value="{DynamicResource StatusActiveBrush}" />
                                                 <Setter Property="Effect">
                                                     <Setter.Value>
                                                         <DropShadowEffect ShadowDepth="0" BlurRadius="8"
@@ -340,7 +370,7 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="Reuse Tabs" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Tray.ReuseTabs}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                         </StackPanel>
 
                         <!-- Keyboard Hook Status -->
@@ -348,11 +378,11 @@
                             <Ellipse Width="12" Height="12" Margin="0,0,6,0" StrokeThickness="1">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{StaticResource StatusInactiveBrush}" />
-                                        <Setter Property="Stroke" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="Fill" Value="{DynamicResource StatusInactiveBrush}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource BorderBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Path=(managers:SettingsManager.IsKeyboardHookActive)}" Value="True">
-                                                <Setter Property="Fill" Value="{StaticResource StatusActiveBrush}" />
+                                                <Setter Property="Fill" Value="{DynamicResource StatusActiveBrush}" />
                                                 <Setter Property="Effect">
                                                     <Setter.Value>
                                                         <DropShadowEffect ShadowDepth="0" BlurRadius="8"
@@ -364,7 +394,7 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="Keyboard Hook" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Tray.KeyboardHook}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                         </StackPanel>
 
                         <!-- Mouse Hook Status -->
@@ -372,11 +402,11 @@
                             <Ellipse Width="12" Height="12" Margin="0,0,6,0" StrokeThickness="1">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{StaticResource StatusInactiveBrush}" />
-                                        <Setter Property="Stroke" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="Fill" Value="{DynamicResource StatusInactiveBrush}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource BorderBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Path=(managers:SettingsManager.IsMouseHookActive)}" Value="True">
-                                                <Setter Property="Fill" Value="{StaticResource StatusActiveBrush}" />
+                                                <Setter Property="Fill" Value="{DynamicResource StatusActiveBrush}" />
                                                 <Setter Property="Effect">
                                                     <Setter.Value>
                                                         <DropShadowEffect ShadowDepth="0" BlurRadius="8"
@@ -388,7 +418,7 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="Mouse Hook" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Tray.MouseHook}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                     </StackPanel>
             </Border>
